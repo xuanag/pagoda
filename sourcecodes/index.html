@@ -58,7 +58,9 @@ input{font:inherit}
 .chip b{font-family:var(--display);font-weight:600;color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:600;color:var(--gold);font-size:13px}
 .brand img{width:26px;height:26px;border-radius:7px}
-#meChip{max-width:44vw}
+#meChip b{min-width:0}
+#meCoins{flex:none;white-space:nowrap}
+#top .grp.right{flex:none}
 .dot{width:8px;height:8px;border-radius:50%;background:#7d6a52;flex:none}
 .dot.online{background:#46d36b;box-shadow:0 0 8px #46d36b}
 .dot.connecting{background:#e2b04f}
@@ -67,6 +69,11 @@ input{font:inherit}
 .ibtn:hover{border-color:var(--gold)}
 #nowPlaying{max-width:120px;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:480px){#nowPlaying{display:none}}
+
+/* tools row under the top bar: rút quẻ, số chiều nay */
+#tools{display:flex;justify-content:flex-end;gap:6px;padding:0 calc(10px + var(--sar)) 6px calc(10px + var(--sal));pointer-events:none}
+.tbtn{pointer-events:auto;height:32px;padding:0 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--gold);font-family:var(--display);font-weight:600;font-size:13px;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.tbtn:hover{border-color:var(--gold)}
 
 /* middle: merit board (right) + chat feed (left) */
 .mid{position:relative;flex:1;min-height:0}
@@ -143,16 +150,16 @@ input{font:inherit}
 .status{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
 
 /* user guide */
-#help,#fortune{position:fixed;inset:0;z-index:20;background:rgba(6,3,2,.75);display:flex;align-items:center;justify-content:center;padding:16px}
-#help .sheet,#fortune .sheet{width:min(100%,780px);max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#170c07;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
-#help .bar,#fortune .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#1d0f08;border-bottom:1px solid var(--line)}
-#help h2,#fortune h2{margin:0;font-family:var(--display);color:var(--gold);font-size:19px;font-weight:600}
-#help .body,#fortune .body{padding:6px 18px 26px;font-size:14px;line-height:1.62}
+.dlg{position:fixed;inset:0;z-index:20;background:rgba(6,3,2,.75);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg .sheet{width:min(100%,780px);max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#170c07;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.dlg .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#1d0f08;border-bottom:1px solid var(--line)}
+.dlg h2{margin:0;font-family:var(--display);color:var(--gold);font-size:19px;font-weight:600}
+.dlg .body{padding:6px 18px 26px;font-size:14px;line-height:1.62}
 #help h3{font-family:var(--display);color:var(--gold);font-size:16px;font-weight:600;margin:22px 0 6px;scroll-margin-top:70px}
-#help p,#help li,#fortune p{color:#e6d6b8}
+#help li,.dlg p{color:#e6d6b8}
 #help ul,#help ol{padding-left:22px;margin:6px 0}
 #help li{margin:3px 0}
-#help b,#fortune b{color:var(--fg)}
+.dlg b{color:var(--fg)}
 #help .toc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
 #help .toc a{font-size:12px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 #help .toc a:hover{border-color:var(--gold)}
@@ -161,10 +168,10 @@ input{font:inherit}
 #help td{border-bottom:1px solid rgba(217,164,65,.18);padding:6px 4px;vertical-align:top}
 #help td:first-child{white-space:nowrap;color:var(--gold);padding-right:12px}
 /* rút quẻ */
-#fortune .sheet{width:min(100%,440px)}
-#fortune .body{text-align:center;padding-top:14px}
-#fortune .primary{margin-top:6px}
-#fortune .primary:disabled{opacity:.55;cursor:default}
+#fortune .sheet,#lotto .sheet{width:min(100%,440px)}
+#fortune .body,#lotto .body{text-align:center;padding-top:14px}
+.dlg .primary{margin-top:6px}
+.dlg .primary:disabled{opacity:.55;cursor:default}
 .tube{position:relative;width:110px;height:170px;margin:40px auto 10px;transform-origin:50% 92%}
 .tube i{position:absolute;bottom:66px;left:calc(50% - 4px + var(--x));width:8px;height:92px;border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,#c99a4b,#f0d79b 45%,#b4843a);transform:rotate(var(--r));transform-origin:50% 100%;transition:transform .7s cubic-bezier(.2,1.4,.4,1)}
 .tube i.out{transform:translateY(-44px) rotate(0deg);background:linear-gradient(90deg,#d9a441,#fff1c4 45%,#c58f2e);box-shadow:0 0 12px rgba(255,210,120,.8)}
@@ -178,8 +185,26 @@ input{font:inherit}
 #qTitle{font-family:var(--display);color:var(--gold);font-size:22px;font-weight:600;margin:8px 0 4px}
 #fortune .poem{font-family:var(--display);font-style:italic;font-size:16px;line-height:1.75;white-space:pre-line;color:var(--fg);margin:8px 0 12px}
 #fortune .qtext{text-align:left;font-size:14px;line-height:1.6;margin:6px 0}
-.qlbl{margin-left:2px}
-@media (max-width:480px){.qlbl{display:none}}
+.qbox{text-align:left;background:rgba(217,164,65,.08);border:1px solid rgba(217,164,65,.3);border-radius:10px;padding:8px 12px;margin:0 0 10px}
+.qbox p{margin:3px 0;font-size:14px;line-height:1.55}
+/* small screens: once the quẻ is out, drop the tube so the text fits without scrolling */
+@media (max-width:600px),(max-height:800px){#fortune.done .tube{display:none}}
+@media (max-width:480px){.dlg{padding:10px}.dlg .body{padding-left:14px;padding-right:14px}}
+/* số chiều nay */
+.warn{text-align:left;font-size:13px;line-height:1.5;background:rgba(226,176,79,.13);border:1px solid #e2b04f;border-radius:10px;padding:8px 12px;margin:0 0 12px}
+.dlg .warn,.dlg .warn b{color:#f6e3bb}
+.lotto{width:100%;border-collapse:collapse;margin:0 0 10px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.lotto caption{font-family:var(--display);color:var(--gold);font-weight:600;font-size:14px;letter-spacing:.04em;padding:0 0 8px}
+.lotto caption small{display:block;font-family:var(--body);color:#e2b04f;font-weight:500;letter-spacing:0;font-size:11px}
+.lotto th{width:72px;text-align:left;padding:6px 10px;color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap}
+.lotto td{padding:6px 8px}
+.lotto th,.lotto td{border-bottom:1px solid rgba(217,164,65,.15)}
+.lotto tr:last-child th,.lotto tr:last-child td{border-bottom:0}
+.lotto td div{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px}
+.lotto span{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--fg)}
+.lotto tr.g8 span{color:#ff9a78;font-size:19px}
+.lotto tr.db span{color:#ff9a78;font-size:25px;font-family:var(--display)}
+.lotto.rolling span{color:var(--muted)}
 @media (max-width:600px){#help{padding:0}#help .sheet{border-radius:0;border:0;height:100%;max-height:none}#help .bar{padding-top:calc(12px + var(--sat))}#help .body{padding-bottom:calc(26px + var(--sab))}}
 
 /* phones in landscape: narrow side columns */
@@ -206,10 +231,13 @@ input{font:inherit}
       <div class="grp right">
         <button class="ibtn" id="nextTrack" hidden title="Bài nhạc kế tiếp">♪<span id="nowPlaying"></span> ›</button>
         <button class="ibtn" id="mute" hidden aria-pressed="false" title="Tắt / bật âm thanh">🔊</button>
-        <button class="ibtn" id="queBtn" hidden title="Rút quẻ đầu ngày" aria-label="Rút quẻ" aria-haspopup="dialog">🎋<span class="qlbl">Rút quẻ</span></button>
         <button class="ibtn" id="helpBtn" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng">?</button>
         <button class="ibtn" id="leave" hidden>Rời</button>
       </div>
+    </div>
+    <div id="tools" hidden>
+      <button class="tbtn" id="queBtn" aria-haspopup="dialog">Rút quẻ</button>
+      <button class="tbtn" id="lottoBtn" aria-haspopup="dialog">Số chiều nay</button>
     </div>
     <div class="mid">
       <div id="board" hidden><h3>Tấm lòng thành</h3><ol id="boardList"></ol><p id="relCount" hidden>Đã phóng sanh <b id="relN">0</b> sinh linh</p></div>
@@ -264,7 +292,7 @@ input{font:inherit}
   </div>
 
   <!-- rút quẻ -->
-  <div id="fortune" role="dialog" aria-modal="true" aria-labelledby="fortuneTitle" hidden>
+  <div id="fortune" class="dlg" role="dialog" aria-modal="true" aria-labelledby="fortuneTitle" hidden>
     <div class="sheet">
       <div class="bar"><h2 id="fortuneTitle">Rút quẻ</h2><button class="ibtn" id="closeFortune" aria-label="Đóng rút quẻ">✕ Đóng</button></div>
       <div class="body">
@@ -280,8 +308,10 @@ input{font:inherit}
           <div class="qhead"><span id="qNo"></span><span class="lvl" id="qLevel"></span></div>
           <h3 id="qTitle"></h3>
           <p class="poem" id="qPoem"></p>
-          <p class="qtext"><b>Lời giải:</b> <span id="qMeaning"></span></p>
-          <p class="qtext"><b>Lời khuyên:</b> <span id="qAdvice"></span></p>
+          <div class="qbox">
+            <p><b>Lời giải:</b> <span id="qMeaning"></span></p>
+            <p><b>Lời khuyên:</b> <span id="qAdvice"></span></p>
+          </div>
           <p class="hint" id="qAgain" hidden>Hôm nay bạn đã rút quẻ này. Mỗi ngày xin một quẻ, mai hãy quay lại.</p>
           <button type="button" class="primary" id="shareQue">Chia sẻ với đại chúng</button>
         </div>
@@ -290,14 +320,30 @@ input{font:inherit}
     </div>
   </div>
 
+  <!-- số chiều nay: random numbers for fun, NOT lottery results -->
+  <div id="lotto" class="dlg" role="dialog" aria-modal="true" aria-labelledby="lottoTitle" hidden>
+    <div class="sheet">
+      <div class="bar"><h2 id="lottoTitle">Số chiều nay</h2><button class="ibtn" id="closeLotto" aria-label="Đóng số chiều nay">✕ Đóng</button></div>
+      <div class="body">
+        <p class="warn" role="note"><b>⚠️ Chỉ để vui, tùy duyên.</b> Các con số do máy chọn ngẫu nhiên, <b>không phải kết quả xổ số thật</b> và không dự đoán được số trúng. Đừng tin là sự thật, đừng dùng để mua vé số hay đặt cược.</p>
+        <table class="lotto" id="lottoTable">
+          <caption>KẾT QUẢ VUI · <span id="lottoDate"></span><small>Ngẫu nhiên, không phải kết quả xổ số thật</small></caption>
+          <tbody id="lottoBody"></tbody>
+        </table>
+        <p class="hint" id="lottoAgain" hidden>Hôm nay bạn đã quay rồi. Mỗi ngày một lần, mai quay lại nhé. Tùy duyên!</p>
+        <button type="button" class="primary" id="spin">Thành tâm quay số</button>
+      </div>
+    </div>
+  </div>
+
   <!-- user guide -->
-  <div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div id="help" class="dlg" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
     <div class="sheet">
       <div class="bar"><h2 id="helpTitle">Hướng dẫn sử dụng</h2><button class="ibtn" id="closeHelp" aria-label="Đóng hướng dẫn">✕ Đóng</button></div>
       <div class="body">
         <nav class="toc" aria-label="Mục lục">
           <a href="#h-start">Vào chánh điện</a><a href="#h-screen">Màn hình</a><a href="#h-chat">Trò chuyện</a><a href="#h-chant">Tụng kinh</a>
-          <a href="#h-gift">Dâng lễ · Phóng sanh</a><a href="#h-que">Rút quẻ</a><a href="#h-sound">Âm thanh</a><a href="#h-mobile">Điện thoại</a><a href="#h-faq">Sự cố thường gặp</a><a href="#h-privacy">Quyền riêng tư</a>
+          <a href="#h-gift">Dâng lễ · Phóng sanh</a><a href="#h-que">Rút quẻ · Số chiều nay</a><a href="#h-sound">Âm thanh</a><a href="#h-mobile">Điện thoại</a><a href="#h-faq">Sự cố thường gặp</a><a href="#h-privacy">Quyền riêng tư</a>
         </nav>
 
         <h3 id="h-start">1. Vào chánh điện</h3>
@@ -318,7 +364,7 @@ input{font:inherit}
           <tr><td>Góc trên trái</td><td>Pháp danh của bạn và số người đang trực tuyến (kèm chấm trạng thái kết nối).</td></tr>
           <tr><td>♪ Tên bài ›</td><td>Bài nhạc thiền đang phát. Bấm để chuyển bài.</td></tr>
           <tr><td>🔊 / 🔇</td><td>Tắt hoặc bật toàn bộ âm thanh (nhạc, chuông, mõ).</td></tr>
-          <tr><td>🎋 Rút quẻ</td><td>Lắc ống xăm, rút một quẻ trong ngày (xem mục 6).</td></tr>
+          <tr><td>Rút quẻ · Số chiều nay</td><td>Hai nút ngay dưới thanh trên cùng, bên phải (xem mục 6).</td></tr>
           <tr><td>?</td><td>Mở hướng dẫn này.</td></tr>
           <tr><td>Rời</td><td>Rời chánh điện, quay về trang đầu. Hình nhân của bạn đứng dậy và nhường chỗ.</td></tr>
           <tr><td>Tấm lòng thành</td><td>Bảng bên phải: ba người có nhiều điểm dâng lễ nhất trong buổi, và tổng số sinh linh đại chúng đã phóng sanh.</td></tr>
@@ -347,14 +393,16 @@ input{font:inherit}
         <p><b>Phóng sanh:</b> bấm nút <b>Phóng sanh</b> rồi chọn loài: <b>Chim</b> (9 con bay lên khỏi mái chánh điện), <b>Cá</b> (9 con nhảy xuống hồ phía trước) hoặc <b>Rùa</b> (3 con bò ra cửa). Mỗi lần phóng sanh được 10 điểm, kèm một lời nguyện hồi hướng. Số sinh linh cả đại chúng đã phóng sanh hiện ở cuối bảng <b>Tấm lòng thành</b>. Bấm lại nút <b>Phóng sanh</b> hoặc phím Esc để đóng bảng chọn.</p>
         <div class="box"><b>Hoàn toàn miễn phí.</b> Điểm chỉ là biểu tượng tấm lòng, không phải tiền, không có thanh toán. Điểm công đức được <b>lưu trên máy của bạn</b> (cạnh pháp danh ở góc trên), cộng dồn qua các lần vào chánh điện và hiện ở bảng <b>Tấm lòng thành</b>. Xóa dữ liệu trình duyệt hoặc dùng máy khác thì điểm bắt đầu lại từ 0.</div>
 
-        <h3 id="h-que">6. Rút quẻ</h3>
+        <h3 id="h-que">6. Rút quẻ và Số chiều nay</h3>
         <ol>
-          <li>Bấm nút <b>🎋 Rút quẻ</b> ở góc trên. Chắp tay, tĩnh tâm, nghĩ về điều muốn hỏi.</li>
+          <li>Bấm nút <b>Rút quẻ</b> ngay dưới thanh trên cùng. Chắp tay, tĩnh tâm, nghĩ về điều muốn hỏi.</li>
           <li>Bấm <b>Thành tâm lắc ống xăm</b>. Ống xăm rung, một thẻ xăm nhô lên, rồi hiện quẻ: số quẻ, mức quẻ, bài thơ, lời giải và lời khuyên. Hình nhân của bạn cúi lạy, cuộn thư hiện trên đầu.</li>
           <li>Muốn đại chúng cùng biết, bấm <b>Chia sẻ với đại chúng</b>: một tin nhắn ngắn ghi số quẻ được gửi vào khung trò chuyện. Không bấm thì quẻ chỉ hiện trên máy bạn.</li>
         </ol>
         <p>Có 20 quẻ, chia năm mức: <b>Thượng cát · Trung cát · Tiểu cát · Trung bình · Cần tu tâm</b>. Mỗi ngày rút một quẻ, quẻ được ghi nhớ trên máy. Mở lại trong ngày sẽ thấy lại quẻ đã rút.</p>
         <div class="box">Quẻ chỉ để chiêm nghiệm, nhắc mình sống thiện lành, <b>không phải lời tiên tri</b>. Đừng dựa vào quẻ để quyết định việc hệ trọng về sức khỏe, tiền bạc hay pháp lý.</div>
+        <p><b>Số chiều nay:</b> bấm nút <b>Số chiều nay</b> rồi <b>Thành tâm quay số</b>. Máy quay ngẫu nhiên một bảng số theo kiểu bảng kết quả xổ số (từ giải 8 đến giải đặc biệt). Mỗi ngày quay một lần, bảng số được ghi nhớ trên máy. Bảng số không được gửi vào khung trò chuyện.</p>
+        <div class="box"><b>Chỉ để vui, tùy duyên.</b> Các con số là ngẫu nhiên, <b>không phải kết quả xổ số thật</b>, không dự đoán được số trúng. Đừng tin là sự thật, đừng dùng để mua vé số hay đặt cược.</div>
 
         <h3 id="h-sound">7. Âm thanh và giọng đọc</h3>
         <ul>
@@ -392,7 +440,7 @@ input{font:inherit}
 
         <h3 id="h-privacy">10. Quyền riêng tư</h3>
         <ul>
-          <li>Trang không yêu cầu tài khoản, email hay số điện thoại. Pháp danh, điểm công đức và quẻ đã rút chỉ lưu trên trình duyệt của bạn.</li>
+          <li>Trang không yêu cầu tài khoản, email hay số điện thoại. Pháp danh, điểm công đức, quẻ đã rút và số đã quay chỉ lưu trên trình duyệt của bạn.</li>
           <li>Tin nhắn hiện công khai cho mọi người đang trong chánh điện. Máy chủ giữ một số tin gần nhất để người mới vào xem, và có thể ghi nhật ký để ban quản trị xử lý vi phạm. Địa chỉ IP chỉ ban quản trị thấy được.</li>
           <li>Không chia sẻ thông tin cá nhân, số tài khoản hay mật khẩu trong khung trò chuyện.</li>
         </ul>
@@ -791,8 +839,8 @@ try { const s=localStorage.getItem('phapdanh'); if(s) input.value=s; } catch(e){
 function setInHall(on){
   gate.hidden = on; $('bottom').hidden = !on; $('meChip').hidden = !on;
   $('brand').hidden = on ? !(SITE.logo || SITE.shortName) : true;
-  for (const id of ['mute','leave','nextTrack','queBtn']) $(id).hidden = !on;
-  showReleases(false); if (!on) fortune.hidden = true;
+  for (const id of ['mute','leave','nextTrack','tools']) $(id).hidden = !on;
+  showReleases(false); if (!on){ fortune.hidden = true; lotto.hidden = true; }
 }
 $('gateForm').addEventListener('submit', e=>{
   e.preventDefault();
@@ -856,7 +904,7 @@ $('helpBtn').addEventListener('click', openHelp);
 $('closeHelp').addEventListener('click', closeHelp);
 help.addEventListener('click', e=>{ if (e.target===help) closeHelp(); });
 help.addEventListener('click', e=>{ const a=e.target.closest('a[href^="#h-"]'); if(!a) return; e.preventDefault(); const t=document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior:'smooth', block:'start' }); });
-addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (!help.hidden) closeHelp(); else if (!fortune.hidden) closeFortune(); else if (!$('releases').hidden){ showReleases(false); $('releaseBtn').focus(); } });
+addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (!help.hidden) closeHelp(); else if (!fortune.hidden) closeFortune(); else if (!lotto.hidden) closeLotto(); else if (!$('releases').hidden){ showReleases(false); $('releaseBtn').focus(); } });
 
 /* ---- rút quẻ (drawing a fortune stick): one per day, remembered on this device. For reflection, not prediction. ---- */
 const QUE_TIERS = ['Thượng cát','Trung cát','Tiểu cát','Trung bình','Cần tu tâm'];
@@ -892,13 +940,13 @@ function openFortune(){
   fortuneReturn=document.activeElement; fortune.hidden=false;
   const q=savedQue();
   if (q) showQue(q, true);
-  else { clearTimeout(queTimer); for (const i of tube.children) i.classList.remove('out', 'shaking'); tube.classList.remove('shaking'); $('fStart').hidden=false; $('fResult').hidden=true; $('shake').disabled=false; }
+  else if (!queTimer){ for (const i of tube.children) i.classList.remove('out'); fortune.classList.remove('done'); $('fStart').hidden=false; $('fResult').hidden=true; $('shake').disabled=false; }
   (q ? $('closeFortune') : $('shake')).focus();
 }
 function closeFortune(){ fortune.hidden=true; if (fortuneReturn && fortuneReturn.focus) fortuneReturn.focus(); }
 function showQue(q, again){
   const [tier, title, poem, meaning, advice] = QUE[q.n-1];
-  tube.children[3].classList.add('out');
+  tube.children[3].classList.add('out'); fortune.classList.add('done');
   $('fStart').hidden=true; $('fResult').hidden=false;
   $('qNo').textContent=`Quẻ số ${q.n}`; $('qLevel').textContent=QUE_TIERS[tier]; $('qLevel').dataset.tier=tier;
   $('qTitle').textContent=title; $('qPoem').textContent=poem.join('\n');
@@ -919,7 +967,12 @@ fortune.addEventListener('click', e=>{ if (e.target===fortune) closeFortune(); }
 $('shake').addEventListener('click', e=>{
   e.currentTarget.disabled=true; tube.classList.add('shaking'); rattle();
   queTimer = setTimeout(()=>{
-    tube.classList.remove('shaking');
+    tube.classList.remove('shaking'); tube.children[3].classList.add('out');   // one stick rises, then the quẻ shows
+    queTimer = setTimeout(drawQue, 900);
+  }, 1600);
+});
+function drawQue(){
+    queTimer = null;
     const q = { day:today(), n: 1 + crypto.getRandomValues(new Uint32Array(1))[0] % QUE.length };
     storeQue(q); showQue(q, false); bell();
     const [tier, title, poem] = QUE[q.n-1];
@@ -929,14 +982,60 @@ $('shake').addEventListener('click', e=>{
       me.bow=1; me.glow=1;
       if (me.seat) fx.push({ kind:'scroll', x:me.x, y:me.y-120*me.seat.scale, t:0, life:2.8, scale:me.seat.scale*1.2 });
     }
-  }, 1600);
-});
+}
 $('shareQue').addEventListener('click', ()=>{
   const q=savedQue(); if (!q || q.shared || !me) return;
   const [tier, title] = QUE[q.n-1], text = `🎋 rút được quẻ số ${q.n} · ${QUE_TIERS[tier]}: "${title}"`;
   if (net.online && net.id){ if (!netSend({ t:'chat', text })) return; }
   else feedAdd({ name:me.name, text, cls:'me' });
   q.shared=true; storeQue(q); showQue(q, false);
+});
+
+/* ---- số chiều nay: a random board shaped like an afternoon lottery result, for fun only. Never real results;
+   kept on this device (one per day) and never sent to the chat so it cannot pass for real numbers. ---- */
+const LOTTO = [['Giải 8',1,2,'g8'],['Giải 7',1,3],['Giải 6',3,4],['Giải 5',1,4],['Giải 4',7,5],['Giải 3',2,5],['Giải 2',1,5],['Giải 1',1,5],['Đặc biệt',1,6,'db']];   // [label, how many numbers, digits, row class]
+const LOTTO_KEY = 'sochieunay';
+const lotto=$('lotto'); let lottoReturn=null, lottoTimers=[];
+const digits = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), x => x % 10).join('');
+function savedLotto(){ try { const l = JSON.parse(localStorage.getItem(LOTTO_KEY)); return l && l.day===today() && Array.isArray(l.nums) && l.nums.length===LOTTO.length ? l : null; } catch(e){ return null; } }
+function buildLotto(nums){
+  const tb=$('lottoBody'); tb.textContent='';
+  LOTTO.forEach(([label, count, len, cls], r)=>{
+    const tr=document.createElement('tr'); if (cls) tr.className=cls;
+    const th=document.createElement('th'); th.scope='row'; th.textContent=label;
+    const td=document.createElement('td'), box=document.createElement('div');
+    for (let i=0;i<count;i++){ const sp=document.createElement('span'); sp.textContent = nums ? nums[r][i] : '–'.repeat(len); box.append(sp); }
+    td.append(box); tr.append(th, td); tb.append(tr);
+  });
+}
+function openLotto(){
+  lottoReturn=document.activeElement; lotto.hidden=false;
+  $('lottoDate').textContent = 'chiều ' + new Date().toLocaleDateString('vi-VN');
+  const l=savedLotto();
+  if (!lottoTimers.length){ buildLotto(l && l.nums); $('lottoAgain').hidden=!l; $('spin').hidden=!!l; $('spin').disabled=false; }
+  (l ? $('closeLotto') : $('spin')).focus();
+}
+function closeLotto(){ lotto.hidden=true; if (lottoReturn && lottoReturn.focus) lottoReturn.focus(); }
+$('lottoBtn').addEventListener('click', openLotto);
+$('closeLotto').addEventListener('click', closeLotto);
+lotto.addEventListener('click', e=>{ if (e.target===lotto) closeLotto(); });
+$('spin').addEventListener('click', e=>{
+  e.currentTarget.disabled=true; rattle();
+  const nums = LOTTO.map(([, count, len]) => Array.from({ length:count }, () => digits(len)));
+  try { localStorage.setItem(LOTTO_KEY, JSON.stringify({ day:today(), nums })); } catch(_){}
+  const rows = [...$('lottoBody').querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('span')]), done = new Set(), table=$('lottoTable');
+  table.classList.add('rolling');
+  const roll = setInterval(()=>{ rows.forEach((cells, r)=>{ if (!done.has(r)) cells.forEach(sp => sp.textContent = digits(LOTTO[r][2])); }); }, 70);
+  lottoTimers = [roll];
+  // settle one prize at a time, from giải 8 up to the đặc biệt
+  rows.forEach((cells, r)=> lottoTimers.push(setTimeout(()=>{
+    done.add(r); cells.forEach((sp, i) => sp.textContent = nums[r][i]);
+    if (r === rows.length-1){
+      clearInterval(roll); lottoTimers=[]; table.classList.remove('rolling'); bell();
+      $('spin').hidden=true;
+      showToast('Số chiều nay chỉ để vui, không phải kết quả xổ số thật. Tùy duyên!');
+    }
+  }, 900 + r*260)));
 });
 
 /* ---- phones: keep the controls above the on-screen keyboard ---- */

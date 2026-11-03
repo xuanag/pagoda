@@ -10,7 +10,7 @@ Phát hành lên máy chủ: xem [PHAT-HANH-UBUNTU.md](PHAT-HANH-UBUNTU.md), [PH
 
 | Thành phần | Thư mục | Chạy ở đâu | Dùng để |
 |---|---|---|---|
-| Trang web công khai | `index.html`, `assets/` | Máy chủ (qua `server/`) | Người dùng vào an tọa, tụng kinh, dâng lễ, phóng sanh, rút quẻ, trò chuyện |
+| Trang web công khai | `index.html`, `assets/` | Máy chủ (qua `server/`) | Người dùng vào an tọa, tụng kinh, dâng lễ, phóng sanh, rút quẻ, số chiều nay, trò chuyện |
 | Máy chủ web + trò chuyện | `server/` | Máy chủ Ubuntu / Windows | Phục vụ trang web, trò chuyện thời gian thực, kiểm duyệt |
 | Trang quản trị | `admin.html` | Máy chủ (qua `server/`) | Xóa tin, khóa / chặn người vi phạm, thông báo, chế độ chậm |
 | Bộ công cụ phát LIVE | `live/` | **Máy tính phát livestream**, không phải máy chủ | Overlay 9:16 cho TikTok LIVE / OBS, chỉ mở trên `127.0.0.1` |
@@ -65,6 +65,7 @@ Sau khi đổi biến môi trường phải **khởi động lại dịch vụ**
 - Dâng lễ và phóng sanh dùng chung giới hạn: tối đa 3 lần liên tiếp, sau đó khoảng 3 giây một lần.
 - Điểm công đức lưu trên trình duyệt của người dùng (`localStorage`, khóa `congduc`) và được báo lên máy chủ khi vào chánh điện, tối đa 999.999 điểm. Vì điểm do máy người dùng tự báo nên có thể bị chỉnh tay: bảng **Tấm lòng thành** chỉ mang tính tượng trưng, đừng dùng để xét thưởng.
 - Rút quẻ chạy hoàn toàn trên trình duyệt (20 quẻ trong `index.html`, mỗi ngày một quẻ, lưu ở `localStorage` khóa `que`), máy chủ không tham gia. Khi người dùng bấm **Chia sẻ với đại chúng**, quẻ được gửi như một tin nhắn trò chuyện bình thường nên vẫn qua lọc từ cấm, giới hạn tốc độ, chế độ chậm và khóa chat.
+- **Số chiều nay** quay ngẫu nhiên một bảng số theo kiểu kết quả xổ số, chạy hoàn toàn trên trình duyệt (mỗi ngày một lần, lưu ở `localStorage` khóa `sochieunay`). Trang ghi rõ đây là số vui, không phải kết quả thật, và bảng số không được gửi vào khung trò chuyện. Không nên sửa để chia sẻ hay quảng bá các con số này như dự đoán xổ số.
 - Phóng sanh (chim 9 con, cá 9 con, rùa 3 con, mỗi lần 10 điểm) cộng vào tổng số sinh linh của chánh điện, hiện trên trang người dùng và ở đầu trang quản trị. Tổng này nằm trong bộ nhớ, khởi động lại máy chủ thì đếm lại từ 0. Nếu bật `CHAT_LOG`, mỗi lần phóng sanh được ghi một dòng `type: "release"`.
 - Một kết nối gửi quá nhiều gói tin sẽ bị ngắt.
 - Nhập sai mã quản trị 5 lần thì IP đó bị khóa đăng nhập 15 phút.
