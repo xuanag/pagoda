@@ -1,0 +1,15 @@
+{
+  "name": "chanh-dien-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chánh Điện Online: web server (static site + realtime chat)",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "start:env": "node --env-file=.env server.mjs"
+  },
+  "dependencies": {
+    "ws": "8.18.0"
+  }
+}

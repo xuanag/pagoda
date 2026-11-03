@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#140b07">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<title>Quản trị · Chánh Điện Online</title>
+<script src="assets/site-config.js"></script>
+<style>
+/* Layout: status header, then cards (room · announce · people · messages · blocks); one column on phones. */
+:root{
+  --bg:#140b07; --card:#1f120b; --card2:#2a180e; --fg:#f3e5cb; --muted:#b39a78; --line:#4a2e1a;
+  --gold:#e2b04f; --red:#8f2a1a; --green:#2f7a4a; --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right)) 30px max(14px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:20px;margin:0;color:var(--gold);display:flex;align-items:center;gap:10px}
+h1 img{width:32px;height:32px;border-radius:8px}
+.status{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.chip.ok{border-color:var(--green);color:#9fe0b4}.chip.bad{border-color:#a33;color:#f3a3a3}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;min-width:0}
+.card.wide{grid-column:1/-1}
+.card h2{margin:0;font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.narrow{max-width:420px;margin:40px auto}
+.hint{color:var(--muted);font-size:12px}
+label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--fg);background:#0f0805;border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:70px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 0;min-width:0}
+button{font:600 13px var(--body);color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:9px 12px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--gold)}
+button.sm{padding:5px 8px;font-size:12px}
+button.primary{background:var(--green);border-color:#3f9a60}
+button.red{background:var(--red);border-color:#b84a33}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--fg)}
+.check input{width:auto}
+.scroll{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:var(--card2);text-align:left;font-weight:600;color:var(--muted);padding:6px 8px}
+td{padding:6px 8px;border-top:1px solid #2e1c10;vertical-align:top}
+td.act{white-space:nowrap;text-align:right}
+td.act button+button{margin-left:4px}
+.ip{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted)}
+.txt{overflow-wrap:anywhere}
+.sys{color:var(--gold)}
+.tag{display:inline-block;font-size:11px;border:1px solid #a33;color:#f3a3a3;border-radius:999px;padding:0 6px;margin-left:4px}
+.empty{color:var(--muted);text-align:center;padding:14px}
+@media (max-width:640px){
+  th.opt,td.opt{display:none}
+  td.act{white-space:normal}
+  td.act button{margin:2px 0 2px 4px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><img id="logo" alt="" hidden><span id="siteName">Chánh Điện Online</span> · Quản trị</h1>
+  <div class="status">
+    <span class="chip" id="conn">Đang kết nối…</span>
+    <span class="chip" id="stOnline" hidden>0 trong chánh điện</span>
+    <span class="chip" id="stViewers" hidden>0 kết nối</span>
+    <button id="logout" hidden>Đăng xuất</button>
+  </div>
+</header>
+
+<section id="login" class="card narrow">
+  <h2>Đăng nhập quản trị</h2>
+  <label>Mã quản trị (ADMIN_TOKEN)<input id="token" type="password" autocomplete="current-password"></label>
+  <label class="check"><input type="checkbox" id="remember" checked> Ghi nhớ đến khi đóng trình duyệt</label>
+  <button class="primary" id="btnLogin">Đăng nhập</button>
+  <p class="hint" id="loginMsg">Mã do người cài đặt máy chủ đặt trong biến môi trường ADMIN_TOKEN.</p>
+</section>
+
+<main id="dash" class="grid" hidden>
+  <section class="card">
+    <h2>Phòng trò chuyện</h2>
+    <label>Chế độ chậm (mỗi người chỉ được gửi 1 tin trong khoảng)
+      <select id="slowMode"><option value="0">Tắt</option><option value="3">3 giây</option><option value="5">5 giây</option><option value="10">10 giây</option><option value="30">30 giây</option><option value="60">60 giây</option></select>
+    </label>
+    <label class="check"><input type="checkbox" id="locked"> Tạm khóa trò chuyện (chỉ ban quản trị gửi thông báo được)</label>
+    <button class="red" id="btnClear">Dọn toàn bộ khung trò chuyện</button>
+    <p class="hint">Hoạt động từ <span id="since">—</span>.</p>
+  </section>
+
+  <section class="card">
+    <h2>Thông báo đến đại chúng</h2>
+    <textarea id="announce" maxlength="300" placeholder="Ví dụ: 20h tối nay có khóa tụng kinh Dược Sư, kính mời đại chúng tham dự."></textarea>
+    <button class="primary" id="btnAnnounce">Gửi thông báo</button>
+    <p class="hint">Hiện nổi bật trong khung trò chuyện và trên màn hình mọi người, tối đa 300 ký tự.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>Người trong chánh điện (<span id="nUsers">0</span>)</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Pháp danh</th><th class="opt">Vào lúc</th><th class="opt">IP</th><th>Điểm</th><th></th></tr></thead>
+      <tbody id="users"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Tin nhắn gần đây</h2>
+    <div class="scroll" id="msgBox"><table>
+      <thead><tr><th>Giờ</th><th>Pháp danh</th><th>Nội dung</th><th class="opt">IP</th><th></th></tr></thead>
+      <tbody id="msgs"></tbody>
+    </table></div>
+    <p class="hint"><b>Khóa chat</b>: vẫn ngồi trong chánh điện nhưng không gửi được tin. <b>Chặn</b>: ngắt kết nối và không cho vào lại, đồng thời xóa các tin của IP đó. Cả hai áp dụng theo địa chỉ IP và tự hết hạn.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>Đang khóa / chặn</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>IP</th><th>Loại</th><th>Đến</th><th></th></tr></thead>
+      <tbody id="blocks"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const SITE = window.SITE || {};
+if (SITE.name){ $('siteName').textContent = SITE.name; document.title = 'Quản trị · ' + SITE.name; }
+if (SITE.logo){ $('logo').src = SITE.logo; $('logo').hidden = false; }
+
+const KEY = 'adminToken';
+let ws = null, authed = false, pending = '', state = { users:[], history:[], mutes:[], bans:[], room:{} };
+const store = {
+  get(){ try { return sessionStorage.getItem(KEY) || ''; } catch(e){ return ''; } },
+  set(t){ try { sessionStorage.setItem(KEY, t); } catch(e){} },
+  clear(){ try { sessionStorage.removeItem(KEY); } catch(e){} },
+};
+const send = m => ws && ws.readyState===1 && ws.send(JSON.stringify(m));
+const adm = (cmd, extra={}) => send({ t:'adm', cmd, ...extra });
+const time = ms => new Date(ms).toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' });
+const dateTime = ms => new Date(ms).toLocaleString('vi-VN', { hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit' });
+
+function setConn(ok, text){ const c=$('conn'); c.className='chip ' + (ok?'ok':'bad'); c.textContent=text; }
+function showDash(on){
+  $('login').hidden = on; $('dash').hidden = !on;
+  for (const id of ['stOnline','stViewers','logout']) $(id).hidden = !on;
+}
+function connect(){
+  ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws');
+  ws.onopen = () => { setConn(true, 'Đã kết nối máy chủ'); const t = pending || store.get(); if (t) send({ t:'auth', token:t }); };
+  ws.onclose = () => { authed=false; setConn(false, 'Mất kết nối, đang thử lại…'); setTimeout(connect, 2000); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } onMsg(m); };
+}
+function onMsg(m){
+  switch (m.t){
+    case 'adm:auth':
+      if (m.ok){ authed=true; if ($('remember').checked && pending) store.set(pending); pending=''; $('token').value=''; showDash(true); }
+      else { store.clear(); pending=''; showDash(false); $('loginMsg').textContent = m.msg; }
+      break;
+    case 'adm:state': state = m; render(); break;
+    case 'adm:chat': state.history.push(m); if (state.history.length>80) state.history.shift(); renderMsgs(); break;
+    case 'announce': state.history.push(m); renderMsgs(); break;
+    case 'del': state.history = state.history.filter(h => h.mid !== m.mid); renderMsgs(); break;
+    case 'clear': state.history = []; renderMsgs(); break;
+    case 'room': state.room = m.room; renderRoom(); break;
+  }
+}
+
+function btn(label, cls, data){ const b=document.createElement('button'); b.textContent=label; b.className='sm ' + (cls||''); Object.assign(b.dataset, data); return b; }
+function cell(tr, content, cls){ const td=document.createElement('td'); if (cls) td.className=cls; if (content instanceof Node) td.append(content); else td.textContent = content ?? ''; tr.append(td); return td; }
+function empty(tb, cols, text){ const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=cols; td.className='empty'; td.textContent=text; tr.append(td); tb.append(tr); }
+
+function renderRoom(){ $('slowMode').value = String(state.room.slowMode || 0); $('locked').checked = !!state.room.locked; }
+function renderUsers(){
+  const tb=$('users'); tb.textContent='';
+  $('nUsers').textContent = state.users.length;
+  if (!state.users.length) return empty(tb, 5, 'Chưa có ai');
+  for (const u of [...state.users].sort((a,b)=>b.coins-a.coins || a.joinedAt-b.joinedAt)){
+    const tr=document.createElement('tr');
+    const name=cell(tr, u.name); if (u.muted){ const t=document.createElement('span'); t.className='tag'; t.textContent='khóa chat đến '+time(u.muted); name.append(t); }
+    cell(tr, time(u.joinedAt), 'opt'); cell(tr, u.ip, 'ip opt'); cell(tr, u.coins);
+    const a=cell(tr, '', 'act');
+    a.append(btn('Khóa chat 10p','',{act:'mute',id:u.id,min:10}), btn('Khóa chat 1 giờ','',{act:'mute',id:u.id,min:60}), btn('Chặn 1 ngày','red',{act:'ban',id:u.id,min:1440,name:u.name}));
+    tb.append(tr);
+  }
+}
+function renderMsgs(){
+  const box=$('msgBox'), stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const tb=$('msgs'); tb.textContent='';
+  if (!state.history.length) empty(tb, 5, 'Chưa có tin nhắn');
+  for (const h of state.history){
+    const tr=document.createElement('tr');
+    cell(tr, time(h.ts)); const n=cell(tr, h.name, h.sys?'sys':''); cell(tr, h.text, 'txt'); cell(tr, h.ip||'', 'ip opt');
+    const a=cell(tr, '', 'act');
+    a.append(btn('Xóa','',{act:'del',mid:h.mid}));
+    if (!h.sys && h.ip) a.append(btn('Khóa chat 1 giờ','',{act:'mute',ip:h.ip,min:60}), btn('Chặn','red',{act:'ban',ip:h.ip,min:1440,name:h.name}));
+    tb.append(tr);
+  }
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+function renderBlocks(){
+  const tb=$('blocks'); tb.textContent='';
+  const rows=[...state.mutes.map(b=>({...b,kind:'Khóa chat'})), ...state.bans.map(b=>({...b,kind:'Chặn'}))];
+  if (!rows.length) return empty(tb, 4, 'Không có');
+  for (const r of rows){ const tr=document.createElement('tr'); cell(tr, r.ip, 'ip'); cell(tr, r.kind); cell(tr, dateTime(r.until)); cell(tr, btn('Gỡ','',{act:'unblock',ip:r.ip}), 'act'); tb.append(tr); }
+}
+function render(){
+  $('stOnline').textContent = `${state.users.length} trong chánh điện`;
+  $('stViewers').textContent = `${state.viewers} kết nối`;
+  $('since').textContent = dateTime(state.startedAt);
+  renderRoom(); renderUsers(); renderMsgs(); renderBlocks();
+}
+
+document.addEventListener('click', e=>{
+  const b=e.target.closest('button[data-act]'); if (!b) return; const d=b.dataset;
+  if (d.act==='del') adm('del', { mid:+d.mid });
+  else if (d.act==='mute') adm('mute', { id:d.id, ip:d.ip, minutes:+d.min });
+  else if (d.act==='ban'){ if (confirm(`Chặn "${d.name}" trong ${d.min/60} giờ và xóa các tin của họ?`)) adm('ban', { id:d.id, ip:d.ip, minutes:+d.min, purge:true }); }
+  else if (d.act==='unblock') adm('unblock', { ip:d.ip });
+});
+function login(){ const t=$('token').value.trim(); if (!t) return; pending=t; $('loginMsg').textContent='Đang kiểm tra…'; if (ws && ws.readyState===1) send({ t:'auth', token:t }); }
+$('btnLogin').onclick = login;
+$('token').onkeydown = e => { if (e.key==='Enter') login(); };
+$('logout').onclick = () => { store.clear(); authed=false; showDash(false); $('loginMsg').textContent='Đã đăng xuất.'; if (ws) ws.close(); };
+const saveRoom = () => adm('room', { slowMode:+$('slowMode').value, locked:$('locked').checked });
+$('slowMode').onchange = saveRoom; $('locked').onchange = saveRoom;
+$('btnClear').onclick = () => { if (confirm('Xóa toàn bộ tin nhắn trên màn hình của mọi người?')) adm('clear'); };
+$('btnAnnounce').onclick = () => { const t=$('announce').value.trim(); if (!t) return; adm('announce', { text:t }); $('announce').value=''; };
+connect();
+</script>
+</body>
+</html>

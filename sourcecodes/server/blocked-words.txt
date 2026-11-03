@@ -1,0 +1,8 @@
+# Danh sách từ cấm cho khung trò chuyện Chánh Điện Online
+# Mỗi dòng một từ hoặc cụm từ, không phân biệt hoa thường. Dòng bắt đầu bằng # là ghi chú.
+# Từ cấm trong tin nhắn bị thay bằng dấu *. Pháp danh chứa từ cấm sẽ bị từ chối.
+# Máy chủ tự nạp lại file này sau khi lưu (khoảng 5 giây), không cần khởi động lại.
+#
+# Ví dụ (bỏ dấu # để dùng):
+# lừa đảo
+# cá độ

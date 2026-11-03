@@ -1,0 +1,7 @@
+# Caddy (https://caddyserver.com): cách đơn giản nhất để có HTTPS tự động, dùng được trên cả Ubuntu và Windows.
+# Caddy tự xin chứng chỉ Let's Encrypt, tự chuyển WebSocket và tự thêm X-Forwarded-For.
+# Thay tên miền rồi chạy: caddy run --config Caddyfile   (hoặc cài làm dịch vụ, xem docs).
+chanhdien.example.vn {
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+}

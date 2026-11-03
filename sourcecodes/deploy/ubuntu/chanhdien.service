@@ -1,0 +1,29 @@
+# systemd unit cho máy chủ web Chánh Điện Online
+# Cài: sudo cp chanhdien.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now chanhdien
+[Unit]
+Description=Chanh Dien Online (web + chat)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chanhdien
+Group=chanhdien
+WorkingDirectory=/opt/chanhdien/server
+EnvironmentFile=/etc/chanhdien.env
+ExecStart=/usr/bin/node /opt/chanhdien/server/server.mjs
+Restart=always
+RestartSec=3
+
+# hardening: the app only reads its own folder and writes the chat log folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/log/chanhdien
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Chánh điện online: nhập pháp danh, an tọa tụng kinh, trò chuyện cùng đại chúng, nghe nhạc thiền.">
+<meta name="theme-color" content="#0c0705">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Chánh Điện Online">
+<meta property="og:image" content="/assets/hall.jpg">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="assets/manifest.webmanifest">
+<title>Chánh Điện Online</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<script src="assets/site-config.js"></script>
+<style>
+/* Layout: the painted 9:16 hall is drawn on a canvas (#stage); all controls live in #ui on top of it.
+   Desktop / tablet: hall letterboxed in the middle, #ui is the same box as the hall.
+   Phone portrait: hall covers the screen (sides cropped a little), #ui is the whole screen and follows the on-screen keyboard.
+   Phone landscape: hall in the middle, #ui is the whole screen. Dark by design (night temple). */
+:root{
+  --bg:#0c0705; --fg:#f1e3c8; --muted:#b59a76; --gold:#d9a441; --red:#8a2a1e;
+  --panel:rgba(26,14,9,.84); --line:rgba(217,164,65,.38);
+  --display:"Noto Serif",Georgia,"Times New Roman",serif;
+  --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+input{font:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#wrap{position:fixed;inset:0;overflow:hidden}
+.frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:100%;aspect-ratio:9/16;max-width:100%}
+#stage{overflow:hidden;background:#000;box-shadow:0 0 80px rgba(0,0,0,.8)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#ui{z-index:5;display:flex;flex-direction:column;pointer-events:none}
+@media (max-aspect-ratio:9/16){
+  #stage{height:auto;max-width:none;width:min(calc(100vh*9/16),125vw)}
+  @supports (height:100dvh){#stage{width:min(calc(100dvh*9/16),125vw)}}
+  #ui{left:0;top:var(--vvTop,0px);transform:none;width:100%;height:var(--vvH,100%);max-width:none;aspect-ratio:auto}
+}
+@media (orientation:landscape) and (max-height:540px){
+  #ui{left:0;top:0;transform:none;width:100%;height:100%;max-width:none;aspect-ratio:auto}
+}
+
+/* top bar */
+#top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:calc(8px + var(--sat)) calc(10px + var(--sar)) 6px calc(10px + var(--sal))}
+#top .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0;pointer-events:auto}
+#top .grp.right{justify-content:flex-end;flex-wrap:nowrap}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:inline-flex;gap:6px;align-items:center;min-width:0;max-width:100%}
+.chip b{font-family:var(--display);font-weight:600;color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:600;color:var(--gold);font-size:13px}
+.brand img{width:26px;height:26px;border-radius:7px}
+#meChip{max-width:44vw}
+.dot{width:8px;height:8px;border-radius:50%;background:#7d6a52;flex:none}
+.dot.online{background:#46d36b;box-shadow:0 0 8px #46d36b}
+.dot.connecting{background:#e2b04f}
+.n{font-variant-numeric:tabular-nums}
+.ibtn{min-width:36px;height:36px;padding:0 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap}
+.ibtn:hover{border-color:var(--gold)}
+#nowPlaying{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){#nowPlaying{display:none}}
+
+/* middle: merit board (right) + chat feed (left) */
+.mid{position:relative;flex:1;min-height:0}
+#board{position:absolute;right:calc(10px + var(--sar));top:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;min-width:140px;max-width:46%;font-size:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto}
+#board h3{margin:0 0 4px;font-family:var(--display);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600}
+#board ol{margin:0;padding-left:18px;display:grid;gap:2px}
+#board li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#board li span{float:right;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:8px}
+#feed{position:absolute;left:calc(10px + var(--sal));bottom:4px;width:min(66%,340px);max-height:min(36%,260px);overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:5px;padding-top:24px;pointer-events:auto;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 24px);mask-image:linear-gradient(to bottom,transparent,#000 24px)}
+#feed::-webkit-scrollbar{display:none}
+#feed>:first-child{margin-top:auto}
+.msg{background:rgba(0,0,0,.5);border-radius:10px;padding:5px 9px;font-size:13px;line-height:1.38;max-width:100%;overflow-wrap:anywhere;animation:in .3s ease-out}
+.msg b{color:var(--gold);font-weight:600}
+.msg.me{border-left:2px solid var(--gold)}
+.msg.gift{background:rgba(138,42,30,.62);border:1px solid rgba(217,164,65,.5)}
+.msg.sys{background:rgba(70,30,8,.9);border:1px solid var(--gold)}
+.msg.note{background:rgba(0,0,0,.35);color:var(--muted);font-style:italic;font-size:12px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+
+/* bottom bar: offerings + chat box */
+#bottom{display:flex;flex-direction:column;gap:7px;padding:6px calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));pointer-events:auto;
+  background:linear-gradient(to top,rgba(12,7,5,.88),rgba(12,7,5,.55) 70%,rgba(12,7,5,0))}
+#gifts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#gifts::-webkit-scrollbar{display:none}
+.gbtn{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 12px;border-radius:12px;min-width:76px;background:var(--panel);border:1px solid var(--line)}
+.gbtn b{font-family:var(--display);color:var(--gold);font-size:13px;font-weight:600;white-space:nowrap}
+.gbtn small{color:var(--muted);font-size:10px}
+.gbtn:hover{border-color:var(--gold)}
+/* narrow phones: the four offerings share one row instead of scrolling */
+@media (max-width:480px){#gifts{display:grid;grid-template-columns:repeat(4,1fr)}.gbtn{min-width:0;padding:5px 2px}.gbtn b{font-size:12px}}
+#chatForm{display:flex;gap:6px}
+#chatInput{flex:1;min-width:0;font-size:16px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.55);color:var(--fg)}
+#chatInput::placeholder{color:#8d7a62}
+#chatInput:disabled{opacity:.6}
+#send{flex:none;border-radius:999px;padding:0 16px;background:var(--red);border:1px solid #b8452f;color:#fff3dc;font-weight:600}
+@media (pointer:coarse){#ui.typing #gifts,#ui.typing #board{display:none}}
+
+#toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 15px;font-family:var(--display);color:var(--gold);font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;width:max-content;max-width:88%;text-align:center}
+#toast.show{opacity:1}
+
+/* sign-in page */
+#gate{position:fixed;inset:0;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;
+  padding:calc(16px + var(--sat)) calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal));
+  background:radial-gradient(ellipse at 50% 30%,rgba(217,164,65,.16),rgba(12,7,5,.82) 62%)}
+#gateForm{margin:auto;width:min(100%,400px);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.gateHead{display:flex;align-items:center;gap:12px}
+.gateHead img{width:48px;height:48px;border-radius:12px;flex:none}
+#gate h1{font-family:var(--display);font-weight:600;font-size:24px;line-height:1.2;margin:0;color:var(--gold);text-wrap:balance}
+#gate p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#dharma{font-size:16px;padding:12px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--fg);width:100%}
+#dharma::placeholder{color:#7d6a52}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--red);border-color:#b8452f;color:#fff3dc}
+.primary{background:var(--red);border:1px solid #b8452f;color:#fff3dc;border-radius:999px;padding:12px 20px;font-size:15px;font-weight:600;width:100%}
+.hint{font-size:12px;color:var(--muted)}
+.steps{margin:0;padding:10px 12px 10px 30px;background:rgba(0,0,0,.28);border:1px solid rgba(217,164,65,.2);border-radius:10px;font-size:13px;line-height:1.5;display:grid;gap:4px}
+.steps b{color:var(--fg)}
+.linkbtn{background:none;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--gold);font-weight:600}
+.linkbtn:hover{border-color:var(--gold)}
+.status{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+
+/* user guide */
+#help{position:fixed;inset:0;z-index:20;background:rgba(6,3,2,.75);display:flex;align-items:center;justify-content:center;padding:16px}
+#help .sheet{width:min(100%,780px);max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#170c07;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#help .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#1d0f08;border-bottom:1px solid var(--line)}
+#help h2{margin:0;font-family:var(--display);color:var(--gold);font-size:19px;font-weight:600}
+#help .body{padding:6px 18px 26px;font-size:14px;line-height:1.62}
+#help h3{font-family:var(--display);color:var(--gold);font-size:16px;font-weight:600;margin:22px 0 6px;scroll-margin-top:70px}
+#help p,#help li{color:#e6d6b8}
+#help ul,#help ol{padding-left:22px;margin:6px 0}
+#help li{margin:3px 0}
+#help b{color:var(--fg)}
+#help .toc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
+#help .toc a{font-size:12px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+#help .toc a:hover{border-color:var(--gold)}
+#help .box{background:rgba(217,164,65,.08);border:1px solid rgba(217,164,65,.3);border-radius:10px;padding:8px 12px;margin:8px 0}
+#help table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+#help td{border-bottom:1px solid rgba(217,164,65,.18);padding:6px 4px;vertical-align:top}
+#help td:first-child{white-space:nowrap;color:var(--gold);padding-right:12px}
+@media (max-width:600px){#help{padding:0}#help .sheet{border-radius:0;border:0;height:100%;max-height:none}#help .bar{padding-top:calc(12px + var(--sat))}#help .body{padding-bottom:calc(26px + var(--sab))}}
+
+/* phones in landscape: narrow side columns */
+@media (orientation:landscape) and (max-height:540px){
+  #feed{width:min(32%,320px);max-height:70%}
+  #bottom{flex-direction:row;align-items:center}
+  #gifts{flex:1}
+  #chatForm{flex:1}
+}
+@media (prefers-reduced-motion:reduce){#toast,.msg{transition:none;animation:none}}
+</style>
+</head>
+<body>
+
+<div id="wrap">
+  <div id="stage" class="frame"><canvas id="c"></canvas></div>
+  <div id="ui" class="frame">
+    <div id="top">
+      <div class="grp">
+        <span class="brand" id="brand" hidden><img id="brandLogo" alt=""><span id="brandName"></span></span>
+        <span class="chip" id="meChip" hidden><b id="meName"></b></span>
+        <span class="chip" id="countChip" title="Trạng thái kết nối"><span class="dot" id="netDot"></span><span class="n" id="count">0</span><span id="countLbl">phật tử</span></span>
+      </div>
+      <div class="grp right">
+        <button class="ibtn" id="nextTrack" hidden title="Bài nhạc kế tiếp">♪<span id="nowPlaying"></span> ›</button>
+        <button class="ibtn" id="mute" hidden aria-pressed="false" title="Tắt / bật âm thanh">🔊</button>
+        <button class="ibtn" id="helpBtn" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng">?</button>
+        <button class="ibtn" id="leave" hidden>Rời</button>
+      </div>
+    </div>
+    <div class="mid">
+      <div id="board" hidden><h3>Tấm lòng thành</h3><ol id="boardList"></ol></div>
+      <div id="feed" role="log" aria-live="polite" aria-label="Khung trò chuyện"></div>
+    </div>
+    <div id="bottom" hidden>
+      <div id="gifts" aria-label="Dâng lễ tượng trưng">
+        <button class="gbtn" data-kind="petal"><b>Cánh sen</b><small>1 điểm</small></button>
+        <button class="gbtn" data-kind="incense"><b>Dâng hương</b><small>5 điểm</small></button>
+        <button class="gbtn" data-kind="lotus"><b>Hoa sen</b><small>20 điểm</small></button>
+        <button class="gbtn" data-kind="bell"><b>Thỉnh chuông</b><small>99 điểm</small></button>
+      </div>
+      <form id="chatForm" autocomplete="off">
+        <input id="chatInput" maxlength="200" placeholder="Nhắn với đại chúng…" enterkeyhint="send" aria-label="Nội dung tin nhắn">
+        <button id="send" type="submit">Gửi</button>
+      </form>
+    </div>
+    <div id="toast" role="status"></div>
+  </div>
+
+  <!-- sign-in page -->
+  <div id="gate">
+    <form id="gateForm">
+      <div class="gateHead"><img id="gateLogo" alt="" hidden><h1 id="gateTitle">Chánh Điện Online</h1></div>
+      <p id="gateTagline"></p>
+      <label class="lbl" for="dharma">Pháp danh</label>
+      <input id="dharma" name="dharma" maxlength="20" autocomplete="nickname" placeholder="Ví dụ: Diệu Hạnh, Minh Tâm…" required>
+      <span class="lbl" id="skinLbl">Y phục</span>
+      <div class="seg" id="skin" role="group" aria-labelledby="skinLbl">
+        <button type="button" data-skin="man" aria-pressed="true">Nam áo lam</button>
+        <button type="button" data-skin="woman" aria-pressed="false">Nữ áo lam</button>
+        <button type="button" data-skin="granny" aria-pressed="false">Áo nâu</button>
+      </div>
+      <button type="submit" class="primary">Vào chánh điện</button>
+      <div class="status"><span class="dot" id="gateDot"></span><span id="gateStatus">Đang kết nối…</span></div>
+      <ol class="steps" aria-label="Cách dùng nhanh">
+        <li>Nhập <b>pháp danh</b> (tên hiển thị). Không cần mật khẩu hay tài khoản.</li>
+        <li>Chọn <b>y phục</b> cho hình nhân của bạn rồi bấm <b>Vào chánh điện</b>.</li>
+        <li>Gõ vào ô <b>Nhắn với đại chúng</b> ở dưới cùng để trò chuyện.</li>
+        <li><b>Chạm vào chánh điện</b> để tụng một câu, bấm <b>Cánh sen · Dâng hương…</b> để dâng lễ (tượng trưng, không mất tiền).</li>
+      </ol>
+      <button type="button" class="linkbtn" id="openHelp">📖 Xem hướng dẫn sử dụng đầy đủ</button>
+      <span class="hint" id="voiceInfo">Đang tìm giọng đọc tiếng Việt…</span>
+      <span class="hint" id="gateFooter" hidden></span>
+    </form>
+  </div>
+
+  <!-- user guide -->
+  <div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+    <div class="sheet">
+      <div class="bar"><h2 id="helpTitle">Hướng dẫn sử dụng</h2><button class="ibtn" id="closeHelp" aria-label="Đóng hướng dẫn">✕ Đóng</button></div>
+      <div class="body">
+        <nav class="toc" aria-label="Mục lục">
+          <a href="#h-start">Vào chánh điện</a><a href="#h-screen">Màn hình</a><a href="#h-chat">Trò chuyện</a><a href="#h-chant">Tụng kinh</a>
+          <a href="#h-gift">Dâng lễ</a><a href="#h-sound">Âm thanh</a><a href="#h-mobile">Điện thoại</a><a href="#h-faq">Sự cố thường gặp</a><a href="#h-privacy">Quyền riêng tư</a>
+        </nav>
+
+        <h3 id="h-start">1. Vào chánh điện</h3>
+        <ol>
+          <li>Ở trang đầu, nhập <b>pháp danh</b>, tối đa 20 ký tự. Đây là tên mọi người thấy trên hình nhân và trong khung trò chuyện. Pháp danh được ghi nhớ trên máy, lần sau không phải gõ lại.</li>
+          <li>Chọn <b>y phục</b>: Nam áo lam, Nữ áo lam hoặc Áo nâu.</li>
+          <li>Bấm <b>Vào chánh điện</b>. Hình nhân của bạn đi từ cửa vào và ngồi xuống bồ đoàn. Nhạc thiền, tiếng chuông và tiếng mõ bắt đầu.</li>
+        </ol>
+        <p>Không cần đăng ký, không cần mật khẩu. Dòng có chấm màu dưới nút <b>Vào chánh điện</b> cho biết trạng thái kết nối:</p>
+        <table>
+          <tr><td>🟢 Xanh</td><td>Đã kết nối. Bạn thấy và trò chuyện được với những người đang ở trong chánh điện.</td></tr>
+          <tr><td>🟡 Vàng</td><td>Đang kết nối tới máy chủ.</td></tr>
+          <tr><td>⚪ Xám</td><td>Ngoại tuyến. Bạn vẫn vào an tọa, nghe nhạc, tụng kinh được, nhưng tin nhắn chỉ hiện trên máy của bạn.</td></tr>
+        </table>
+
+        <h3 id="h-screen">2. Các phần trên màn hình</h3>
+        <table>
+          <tr><td>Góc trên trái</td><td>Pháp danh của bạn và số người đang trực tuyến (kèm chấm trạng thái kết nối).</td></tr>
+          <tr><td>♪ Tên bài ›</td><td>Bài nhạc thiền đang phát. Bấm để chuyển bài.</td></tr>
+          <tr><td>🔊 / 🔇</td><td>Tắt hoặc bật toàn bộ âm thanh (nhạc, chuông, mõ).</td></tr>
+          <tr><td>?</td><td>Mở hướng dẫn này.</td></tr>
+          <tr><td>Rời</td><td>Rời chánh điện, quay về trang đầu. Hình nhân của bạn đứng dậy và nhường chỗ.</td></tr>
+          <tr><td>Tấm lòng thành</td><td>Bảng bên phải: ba người có nhiều điểm dâng lễ nhất trong buổi.</td></tr>
+          <tr><td>Khung trò chuyện</td><td>Bên trái, phía trên ô nhập. Vuốt lên để xem tin cũ.</td></tr>
+          <tr><td>Thanh dâng lễ</td><td>Cánh sen, Dâng hương, Hoa sen, Thỉnh chuông. Trên điện thoại vuốt ngang để xem hết.</td></tr>
+          <tr><td>Ô nhắn tin</td><td>Dưới cùng. Gõ rồi bấm <b>Gửi</b> hoặc phím Enter.</td></tr>
+        </table>
+        <p>Hình nhân không có tên trên đầu là hình trang trí để chánh điện ấm cúng, không phải người thật.</p>
+
+        <h3 id="h-chat">3. Trò chuyện cùng đại chúng</h3>
+        <ul>
+          <li>Gõ vào ô <b>Nhắn với đại chúng…</b> rồi bấm <b>Gửi</b>. Mỗi tin tối đa 200 ký tự.</li>
+          <li>Tin nhắn hiện trong khung trò chuyện của mọi người, đồng thời hiện thành bóng chữ trên đầu hình nhân của bạn vài giây.</li>
+          <li>Tin của bạn có vạch vàng bên trái. Tin của <b>Ban quản trị</b> có khung vàng.</li>
+          <li>Người mới vào sẽ thấy khoảng 80 tin gần nhất.</li>
+          <li>Để giữ không khí trang nghiêm, hệ thống giới hạn tốc độ gửi, không cho gửi lặp lại cùng một tin và tự che các từ không phù hợp bằng dấu *.</li>
+          <li>Ban quản trị có thể xóa tin, bật <b>chế độ chậm</b> (mỗi người vài giây một tin), tạm khóa trò chuyện, hoặc tạm khóa người vi phạm.</li>
+        </ul>
+        <div class="box"><b>Quy tắc ứng xử:</b> nói lời ái ngữ, tôn trọng mọi người và niềm tin tôn giáo. Không quảng cáo, không kêu gọi chuyển tiền, không chia sẻ thông tin cá nhân của mình hay người khác. Ban quản trị không bao giờ nhắn riêng để xin tiền.</div>
+
+        <h3 id="h-chant">4. Tụng kinh</h3>
+        <p>Khi đã an tọa, <b>chạm vào bất kỳ chỗ nào trên chánh điện</b> (ngoài các nút) để tụng một câu, ví dụ "Nam mô A Di Đà Phật". Hình nhân của bạn cúi lạy, một cánh sen bay lên. Câu tụng chỉ hiện trên máy bạn, không gửi cho mọi người. Muốn chia sẻ lời nguyện với đại chúng, hãy gõ vào ô trò chuyện.</p>
+
+        <h3 id="h-gift">5. Dâng lễ (tượng trưng)</h3>
+        <p>Bấm một trong các nút <b>Cánh sen (1 điểm) · Dâng hương (5) · Hoa sen (20) · Thỉnh chuông (99)</b>. Hiệu ứng hoa sen, khói hương, chuông hiện trên hình nhân của bạn, kèm một lời nguyện. Thỉnh chuông có tiếng đại hồng chung và mưa cánh hoa trước tượng Phật.</p>
+        <div class="box"><b>Hoàn toàn miễn phí.</b> Điểm chỉ là biểu tượng tấm lòng, không phải tiền, không có thanh toán. Điểm cộng dồn trong buổi và hiện ở bảng <b>Tấm lòng thành</b>. Rời chánh điện thì điểm bắt đầu lại từ đầu.</div>
+
+        <h3 id="h-sound">6. Âm thanh và giọng đọc</h3>
+        <ul>
+          <li>Nhạc thiền phát nối tiếp, tự giảm nhỏ khi có giọng đọc. Chuông ngân khoảng 45 giây một lần, mõ gõ đều khi bạn ngồi.</li>
+          <li>Lời chào và lời dâng lễ được đọc bằng <b>giọng tiếng Việt có sẵn trong máy</b>. Trang đầu ghi rõ máy bạn đang dùng giọng nào. Nếu máy chưa có giọng tiếng Việt, lời nguyện chỉ hiện chữ. Cách cài giọng:
+            <ul>
+              <li><b>Windows:</b> Cài đặt → Thời gian và ngôn ngữ → Giọng nói → Thêm giọng nói → Tiếng Việt.</li>
+              <li><b>Android:</b> Cài đặt → Hệ thống → Ngôn ngữ → Chuyển văn bản thành giọng nói → Công cụ của Google → tải dữ liệu Tiếng Việt.</li>
+              <li><b>iPhone / iPad:</b> Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt.</li>
+            </ul>
+          </li>
+          <li>Trình duyệt chỉ cho phát âm thanh sau khi bạn bấm nút, nên nhạc bắt đầu khi bạn bấm <b>Vào chánh điện</b>.</li>
+        </ul>
+
+        <h3 id="h-mobile">7. Dùng trên điện thoại</h3>
+        <ul>
+          <li>Nên cầm <b>dọc</b>: chánh điện phủ kín màn hình. Cầm ngang thì chánh điện ở giữa, khung trò chuyện và nút bấm nằm hai bên.</li>
+          <li>Khi gõ tin nhắn, thanh dâng lễ tạm ẩn để nhường chỗ cho bàn phím, gõ xong sẽ hiện lại.</li>
+          <li><b>Thêm vào màn hình chính</b> để mở như một ứng dụng: trên iPhone bấm nút Chia sẻ → <i>Thêm vào MH chính</i>. Trên Android bấm menu ⋮ → <i>Thêm vào màn hình chính</i>.</li>
+          <li>iPhone đang gạt <b>chế độ im lặng</b> có thể tắt tiếng trang web. Hãy gạt lại công tắc bên hông máy nếu không nghe tiếng.</li>
+          <li>Khi khóa màn hình hoặc chuyển ứng dụng, kết nối có thể ngắt. Mở lại trang thì trang tự kết nối lại sau vài giây. Nếu cần, bấm <b>Rời</b> rồi vào lại.</li>
+        </ul>
+
+        <h3 id="h-faq">8. Sự cố thường gặp</h3>
+        <table>
+          <tr><td>Không nghe tiếng</td><td>Kiểm tra nút 🔊 trên màn hình, âm lượng máy và công tắc im lặng (iPhone). Thử bấm <b>Rời</b> rồi <b>Vào chánh điện</b> lại.</td></tr>
+          <tr><td>Giọng đọc ngọng, đọc kiểu tiếng Anh</td><td>Máy chưa có giọng tiếng Việt. Cài theo mục 6.</td></tr>
+          <tr><td>Chấm xám, không thấy ai trò chuyện</td><td>Mất kết nối máy chủ. Kiểm tra mạng. Trang tự thử kết nối lại.</td></tr>
+          <tr><td>Báo "gửi hơi nhanh" / "chế độ chậm"</td><td>Chờ vài giây rồi gửi tiếp.</td></tr>
+          <tr><td>Báo "tạm khóa trò chuyện"</td><td>Ban quản trị đang khóa chung, hoặc tài khoản của bạn bị tạm khóa vì vi phạm quy tắc. Khóa tự hết hạn theo thời gian ghi trong thông báo.</td></tr>
+          <tr><td>Pháp danh bị từ chối</td><td>Tên có từ không phù hợp. Hãy chọn tên khác.</td></tr>
+          <tr><td>Chánh điện kín chỗ</td><td>Bạn vẫn trò chuyện và dâng lễ được, chỉ không có hình nhân ngồi trên bồ đoàn.</td></tr>
+          <tr><td>Màn hình chậm, giật</td><td>Đóng bớt thẻ và ứng dụng khác. Máy cũ nên dùng Chrome hoặc Safari bản mới.</td></tr>
+        </table>
+
+        <h3 id="h-privacy">9. Quyền riêng tư</h3>
+        <ul>
+          <li>Trang không yêu cầu tài khoản, email hay số điện thoại. Pháp danh chỉ lưu trên trình duyệt của bạn.</li>
+          <li>Tin nhắn hiện công khai cho mọi người đang trong chánh điện. Máy chủ giữ một số tin gần nhất để người mới vào xem, và có thể ghi nhật ký để ban quản trị xử lý vi phạm. Địa chỉ IP chỉ ban quản trị thấy được.</li>
+          <li>Không chia sẻ thông tin cá nhân, số tài khoản hay mật khẩu trong khung trò chuyện.</li>
+        </ul>
+        <p id="helpContact" hidden></p>
+        <p class="hint" style="margin-top:22px">Hình ảnh và nhạc nền dựa trên dự án mã nguồn mở "Chánh Điện Online" (giấy phép MIT).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================
+   2.5D hall: painted 9:16 background + sprites on canvas.
+   Stage space is 1080x1920; everything below is in that space.
+   ========================================================== */
+const SITE = Object.assign({ name:'Chánh Điện Online', shortName:'', tagline:'', logo:'', footer:'', contact:'', banner:'' }, window.SITE || {});
+const SW = 1080, SH = 1920;
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const A = {};   // loaded images
+const ASSETS = {
+  hall:'assets/hall.jpg',
+  monk:'assets/c_monk.png', nun:'assets/c_nun.png', granny:'assets/c_granny.png', man:'assets/c_man.png', woman:'assets/c_woman.png', child:'assets/c_child.png',
+  anim_man:'assets/anim_man.png', anim_woman:'assets/anim_woman.png', anim_granny:'assets/anim_granny.png',
+  lotus:'assets/fx_lotus.png', halo:'assets/fx_halo.png', bell:'assets/fx_bell.png', incense:'assets/fx_incense.png', petal:'assets/fx_petal.png', mo:'assets/fx_mo.png', banner:'assets/fx_banner.png', scroll:'assets/fx_scroll.png',
+};
+for (const [k,src] of Object.entries(ASSETS)) { const im = new Image(); im.onerror = ()=>console.warn('missing', src); im.src = src; A[k] = im; }
+
+/* ---- site identity (assets/site-config.js) ---- */
+document.title = SITE.name;
+$('gateTitle').textContent = SITE.name;
+$('gateTagline').textContent = SITE.tagline; $('gateTagline').hidden = !SITE.tagline;
+if (SITE.logo){ $('gateLogo').src = SITE.logo; $('gateLogo').hidden = false; $('brandLogo').src = SITE.logo; }
+if (SITE.shortName){ $('brandName').textContent = SITE.shortName; }
+$('brandLogo').hidden = !SITE.logo;
+if (SITE.footer){ $('gateFooter').textContent = SITE.footer; $('gateFooter').hidden = false; }
+if (SITE.contact){ $('helpContact').textContent = 'Cần hỗ trợ, xin liên hệ: ' + SITE.contact; $('helpContact').hidden = false; }
+
+/* ---- walk / sit-down sprite strips (8 frames: 0-3 walk from behind, 4-7 sitting down onto the cushion) ----
+   seatH = height of the seated frame incl. cushion, used to match the static seated sprites (260px). */
+const ANIM = { man:{fw:212,fh:300,seatH:210}, woman:{fw:212,fh:300,seatH:220}, granny:{fw:195,fh:300,seatH:222} };
+const hasAnim = k => ANIM[k] && A['anim_'+k] && A['anim_'+k].naturalWidth > 0;
+
+/* ---- floor layout: the painting's cushions sit on a perspective floor from y≈1180 (back) to y≈1850 (front).
+   We define our own seat grid in that trapezoid so sprites scale with depth. ---- */
+const FLOOR = { yTop: 1130, yBot: 1790, xHalfTop: 240, xHalfBot: 400 };   // half-width of the floor at top/bottom rows
+const ROWS = 6, COLS = 6, AISLE = 0.9;                                      // 36 seats, central aisle
+const seats = [];
+for (let r=0;r<ROWS;r++){
+  const t = (r+.55)/ROWS;                      // 0 back → 1 front
+  const y = FLOOR.yTop + (FLOOR.yBot-FLOOR.yTop)*t;
+  const half = FLOOR.xHalfTop + (FLOOR.xHalfBot-FLOOR.xHalfTop)*t;
+  const scale = .22 + .33*t;                   // sprite scale by depth
+  for (let c=0;c<COLS;c++){
+    let u = (c-(COLS-1)/2)/((COLS-1)/2);       // -1..1
+    u += Math.sign(u)*AISLE/ (COLS-1);         // open the aisle
+    seats.push({ x: SW/2 + u*half, y, scale, r, c, taken:null, order: r*COLS + c });
+  }
+}
+// fill from the front rows nearest the aisle first (so the stream always looks full near the camera)
+seats.sort((a,b)=> (b.r-a.r) || (Math.abs(a.x-SW/2)-Math.abs(b.x-SW/2)));
+const DOOR = { x: SW/2, y: SH + 120 };         // walk in from below the frame
+
+/* ---- network state (filled in by the chat section below) ---- */
+const net = { ws:null, state:'connecting', online:false, id:null, count:0, users:new Map(), fails:0, timer:null, room:{ slowMode:0, locked:false } };
+
+/* ---- visitors ---- */
+const visitors = [], fx = [], floaters = [];
+const SKINS = ['man','woman','granny','man','woman','nun','monk','child'];
+function freeSeat(){ return seats.find(s=>!s.taken) || null; }
+function addVisitor(name, skin, instant, opts={}){
+  const seat = freeSeat(); if(!seat) return null;
+  const v = { name, skin, seat, x: instant?seat.x:DOOR.x, y: instant?seat.y:DOOR.y, state: instant?'sit':'walk', t:0, frame: 7, ft:0, sitT:-1, flip:false, fade: instant?1:0, bob:0, bow:0, glow:0, coins:0, isMe:!!opts.isMe, demo:!!opts.demo, bubble:null, phase:Math.random()*6.28 };
+  seat.taken = v; visitors.push(v); updateCount(); return v;
+}
+function removeVisitor(v){ if(!v||!v.seat) return; v.seat.taken=null; const i=visitors.indexOf(v); if(i>=0) visitors.splice(i,1); updateCount(); }
+function updateCount(){
+  $('count').textContent = net.online ? net.count : visitors.length;
+  $('countLbl').textContent = net.online ? 'đang trực tuyến' : 'phật tử';
+}
+
+// decorative crowd so the hall never opens empty. When the chat server is connected they stay quiet and show no names.
+const DEMO = ['Diệu Hạnh','Minh Tâm','Thiện Đức','Huệ An','Tịnh Nhã','Quảng Trí','Chơn Như','Pháp Hỷ','Nguyên Thanh','Tâm Đăng','Diệu Liên','Trí Hải','Phước Lộc','Hạnh Nguyện','Như Ý','Bảo Châu','Thanh Lương','Từ Tâm','An Lạc','Giác Hoa','Tuệ Minh','Liên Hương'];
+const DEMO_TARGET = DEMO.length;
+DEMO.forEach((n,i)=>{ const v = addVisitor(n, SKINS[i%SKINS.length], true, {demo:true}); v.coins = [120,80,55,30,20,12,8,5][i]||0; });
+function evictDemo(){ const d = visitors.filter(v=>v.demo).sort((a,b)=>a.seat.y-b.seat.y)[0]; if (d) removeVisitor(d); }   // back rows leave first
+function refillDemo(){ let i=0; while (visitors.length < DEMO_TARGET && freeSeat() && i++ < 3) addVisitor(DEMO[Math.floor(Math.random()*DEMO.length)], SKINS[Math.floor(Math.random()*3)], false, {demo:true}); }
+
+/* ---- audio: music files + synthesized bell and mõ ---- */
+let AC=null, master=null, muted=false, mokTimer=null, bellTimer=null, me=null, haloPulse=0;
+const TRACKS = [
+  { src:'assets/music/music1.mp3', name:'Trăng trên rừng trúc' },
+  { src:'assets/music/music2.mp3', name:'Hơi thở ban mai' },
+];
+let musicGain=null, musicEls=[], trackIdx=0;
+function audioStart(){
+  if (AC) return;
+  AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.gain.value=muted?0:.8; master.connect(AC.destination);
+  musicGain = AC.createGain(); musicGain.gain.value=.55; musicGain.connect(master);
+  playTrack(Math.floor(Math.random()*TRACKS.length));
+  bell(); bellTimer=setInterval(bell, 45000); mokTimer=setInterval(mok, 1150);
+}
+function audioStop(){
+  for (const m of musicEls){ try{m.el.pause();}catch(e){} } musicEls=[];
+  if (AC){ AC.close(); AC=null; } clearInterval(mokTimer); clearInterval(bellTimer);
+  try{ speechSynthesis.cancel(); }catch(e){}
+}
+function playTrack(i){
+  trackIdx = (i+TRACKS.length)%TRACKS.length; const tr = TRACKS[trackIdx];
+  const el = new Audio(tr.src); el.preload='auto'; el.crossOrigin='anonymous';
+  const src = AC.createMediaElementSource(el), g = AC.createGain(); g.gain.value=0; src.connect(g); g.connect(musicGain);
+  const now = AC.currentTime; g.gain.linearRampToValueAtTime(1, now+4);
+  for (const old of musicEls){ old.g.gain.cancelScheduledValues(now); old.g.gain.setValueAtTime(old.g.gain.value, now); old.g.gain.linearRampToValueAtTime(0, now+4); setTimeout(()=>{ try{old.el.pause();}catch(e){} }, 4200); }
+  musicEls = [{el,g}];
+  el.addEventListener('timeupdate', ()=>{ if (el.duration && el.duration-el.currentTime < 4 && !el._next){ el._next=true; playTrack(trackIdx+1); } });
+  el.addEventListener('error', ()=>{ if (TRACKS.length>1 && !el._next){ el._next=true; playTrack(trackIdx+1); } });
+  el.play().catch(()=>{});
+  $('nowPlaying').textContent = ' ' + tr.name;
+}
+// phones suspend audio when the screen locks; wake it up when the page is visible again
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && AC && AC.state==='suspended') AC.resume().catch(()=>{}); });
+function setDuck(on){ if(!musicGain) return; const t=AC.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setValueAtTime(musicGain.gain.value,t); musicGain.gain.linearRampToValueAtTime(on?.18:.55, t+.4); }
+function bell(big){
+  if(!AC||muted) return; const t=AC.currentTime, k = big?1.6:1;
+  for (const [f,a,d] of [[432,.5,6],[1296,.18,3.5],[2160,.08,2.2]]) { const o=AC.createOscillator(); o.type='sine'; o.frequency.value=f/(big?2:1); const g=AC.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a*k,t+.02); g.gain.exponentialRampToValueAtTime(.0005,t+d*k); o.connect(g); g.connect(master); o.start(t); o.stop(t+d*k+.1); }
+  haloPulse = 1;
+}
+function mok(){
+  if(!AC||muted||!me) return; const t=AC.currentTime;
+  const o=AC.createOscillator(); o.type='square'; o.frequency.setValueAtTime(880,t); o.frequency.exponentialRampToValueAtTime(420,t+.03);
+  const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=900; bp.Q.value=4; const g=AC.createGain(); g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+.09);
+  o.connect(bp); bp.connect(g); g.connect(master); o.start(t); o.stop(t+.1);
+}
+// Pick a Vietnamese voice explicitly. Setting lang alone is not enough: with no vi voice installed the browser
+// falls back to its default (usually English) voice and reads Vietnamese text with English sounds.
+let viVoice = null, ttsWarned = false;
+function pickViVoice(){
+  try {
+    const vs = speechSynthesis.getVoices().filter(v => /^vi([-_]|$)/i.test(v.lang));
+    const rank = v => (/natural|online|neural/i.test(v.name)?4:0) + (/hoaimy|namminh/i.test(v.name)?2:0) + (/google/i.test(v.name)?1:0);
+    viVoice = vs.sort((a,b)=>rank(b)-rank(a))[0] || null;
+  } catch(e){ viVoice = null; }
+  $('voiceInfo').textContent = viVoice ? 'Giọng đọc: ' + viVoice.name : 'Máy này chưa có giọng đọc tiếng Việt: lời nguyện chỉ hiện chữ (xem hướng dẫn mục 6).';
+}
+if ('speechSynthesis' in window){ pickViVoice(); speechSynthesis.addEventListener('voiceschanged', pickViVoice); }
+else $('voiceInfo').textContent = 'Trình duyệt này không hỗ trợ giọng đọc: lời nguyện chỉ hiện chữ.';
+function ttsSpeak(text){
+  try {
+    if(!('speechSynthesis' in window) || muted) return;
+    if(!viVoice){ pickViVoice(); }
+    if(!viVoice){ if(!ttsWarned){ ttsWarned=true; feedAdd({ text:'Máy này chưa có giọng tiếng Việt nên không đọc thành tiếng.', cls:'note' }); } return; }
+    speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.voice=viVoice; u.lang=viVoice.lang; u.rate=.95; u.pitch=.95; u.onstart=()=>setDuck(true); u.onend=u.onerror=()=>setDuck(false); speechSynthesis.speak(u);
+  } catch(e){}
+}
+
+/* ---- feed, toast, merit board ---- */
+const feed=$('feed'), toast=$('toast');
+function feedAdd({ name='', text, cls='', mid=null }){
+  const stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
+  const d=document.createElement('div'); d.className='msg '+cls; if (mid!=null) d.dataset.mid=mid;
+  if (name){ const b=document.createElement('b'); b.textContent=name; d.append(b,' '); }
+  d.append(text); feed.append(d);
+  while (feed.children.length>80) feed.firstChild.remove();
+  if (stick || cls.includes('me')) feed.scrollTop = feed.scrollHeight;
+}
+function showToast(t){ toast.textContent=t; toast.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toast.classList.remove('show'),3800); }
+function renderBoard(){
+  const pool = net.online ? [...net.users.values()] : visitors;
+  const top = pool.filter(v=>v.coins>0).sort((a,b)=>b.coins-a.coins).slice(0,3);
+  const ol=$('boardList'); ol.textContent='';
+  for (const v of top){ const li=document.createElement('li'); const s=document.createElement('span'); s.textContent=v.coins; li.append(s, v.name); ol.append(li); }
+  $('board').hidden = top.length===0;
+}
+renderBoard();
+const fmtTime = ms => new Date(ms).toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' });
+
+/* ---- offerings (symbolic, no payment) ---- */
+const GIFT = { petal:{ label:'Cánh sen', coins:1 }, incense:{ label:'Dâng hương', coins:5 }, lotus:{ label:'Hoa sen', coins:20 }, bell:{ label:'Thỉnh chuông', coins:99 } };
+const SUTRA = ['Nam mô A Di Đà Phật','Nam mô Bổn Sư Thích Ca Mâu Ni Phật','Nam mô Đại Bi Quán Thế Âm Bồ Tát','Nguyện cầu bình an cho gia đình','Cầu cho cha mẹ được khỏe mạnh','Nguyện đem công đức này hướng về khắp tất cả'];
+const pick = a => a[Math.floor(Math.random()*a.length)];
+// v: visitor (may have no seat when the hall is full); total: v's merit after this offering
+function offering(v, kind, coins, total, text, loud){
+  const label = GIFT[kind].label, big = coins >= 99;
+  v.coins = total; v.glow = 1; v.bow = 1;
+  if (v.seat){
+    fx.push({ kind, x:v.seat.x, y:v.seat.y-120*v.seat.scale, t:0, life: big?3.2:2.2, scale: v.seat.scale*(big?1.6:1.1) });
+    // petals drift up from the seat; big gifts also shower the Buddha
+    for (let i=0;i<(big?18:coins>=20?8:3);i++) floaters.push({ x:v.seat.x+(Math.random()-.5)*160*v.seat.scale, y:v.seat.y-60, vx:(Math.random()-.5)*30, vy:-(60+Math.random()*80), t:0, life:2.5+Math.random(), s:.18+Math.random()*.15 });
+  }
+  if (big){ bell(true); for (let i=0;i<24;i++) floaters.push({ x:SW/2+(Math.random()-.5)*500, y:300+Math.random()*300, vx:(Math.random()-.5)*40, vy:20+Math.random()*40, t:0, life:4, s:.2+Math.random()*.15, down:true }); }
+  feedAdd({ name:v.name, text:`dâng ${label} (${coins} điểm)` + (text?` · "${text}"`:''), cls:'gift' + (v.isMe?' me':'') });
+  if (loud){ showToast(`${v.name} dâng ${label}` + (text?` — ${text}`:'')); ttsSpeak(`${v.name} dâng ${label}. ${text||''}`); }
+  renderBoard();
+}
+
+/* ==========================================================
+   Chat: one WebSocket to server/server.mjs (/ws). Without the server
+   (static hosting, file://) the hall runs offline exactly as before.
+   ========================================================== */
+function setNet(state){
+  net.state = state;
+  for (const id of ['netDot','gateDot']) $(id).className = 'dot ' + state;
+  $('countChip').title = { online:'Đã kết nối trò chuyện', connecting:'Đang kết nối…', offline:'Ngoại tuyến' }[state];
+  $('gateStatus').textContent = state==='online' ? `Đã kết nối · ${net.count} người đang trong chánh điện`
+    : state==='connecting' ? 'Đang kết nối máy chủ trò chuyện…' : 'Ngoại tuyến: vẫn vào an tọa được, tin nhắn chỉ hiện trên máy bạn.';
+  updateCount(); renderBoard();
+}
+function netConnect(){
+  clearTimeout(net.timer);
+  if (!/^https?:$/.test(location.protocol)) return setNet('offline');
+  let ws; try { ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws'); } catch(e){ return netRetry(); }
+  net.ws = ws; if (net.state!=='offline') setNet('connecting');
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } onNet(m); };
+  ws.onclose = e => {
+    const was = net.online;
+    net.ws = null; net.online = false; net.id = null; dropRemotes();
+    if (e.code === 4003){ showToast('Bạn đã bị ban quản trị tạm chặn khỏi trò chuyện.'); net.fails = 8; }
+    if (was && me) feedAdd({ text:'Mất kết nối máy chủ, đang thử kết nối lại…', cls:'note' });
+    setNet(net.fails >= 2 ? 'offline' : 'connecting'); netRetry();
+  };
+}
+function netRetry(){ net.fails++; clearTimeout(net.timer); net.timer = setTimeout(netConnect, Math.min(60000, 1000 * 2 ** Math.min(net.fails, 6))); }
+function netSend(m){ if (net.ws && net.ws.readyState===1){ net.ws.send(JSON.stringify(m)); return true; } return false; }
+function hello(){ if (me) netSend({ t:'hello', name:me.name, skin:me.skin }); }
+// reconnect right away when a phone comes back from sleep or the network returns
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && !net.ws && net.state!=='offline') { net.fails=0; netConnect(); } });
+addEventListener('online', ()=>{ if (!net.ws){ net.fails=0; netConnect(); } });
+
+function addRemote(u, instant){
+  if (net.users.has(u.id)) return;
+  if (!freeSeat()) evictDemo();
+  const v = freeSeat() ? addVisitor(u.name, u.skin, instant) : { name:u.name, skin:u.skin, coins:0, ghost:true };
+  v.coins = u.coins || 0; net.users.set(u.id, v);
+}
+function removeRemote(id){
+  const v = net.users.get(id); if (!v) return;
+  net.users.delete(id); if (v!==me) removeVisitor(v);
+  refillDemo(); renderBoard();
+}
+function dropRemotes(){ for (const v of net.users.values()) if (v!==me) removeVisitor(v); net.users.clear(); refillDemo(); }
+function showChat(m){
+  const v = net.users.get(m.id);
+  if (v && v.seat){ v.bubble = { text:m.text, until:performance.now()+6000 }; v.bow = .6; }
+  feedAdd({ name:m.name, text:m.text, cls: m.sys ? 'sys' : (m.id===net.id ? 'me' : ''), mid:m.mid });
+}
+function applyRoom(){
+  const r = net.room, inp = $('chatInput');
+  inp.disabled = !!r.locked;
+  inp.placeholder = r.locked ? 'Trò chuyện đang tạm khóa' : r.slowMode ? `Nhắn… (chế độ chậm ${r.slowMode} giây)` : 'Nhắn với đại chúng…';
+}
+function onNet(m){
+  switch (m.t){
+    case 'hi':
+      net.online = true; net.fails = 0; net.count = m.online|0; net.room = m.room || net.room;
+      setNet('online'); applyRoom(); if (me) hello(); break;
+    case 'count': net.count = m.online|0; setNet('online'); break;
+    case 'welcome':
+      net.id = m.id; if (me) net.users.set(m.id, me);
+      for (const u of m.users) if (u.id !== m.id) addRemote(u, true);
+      feed.textContent = '';
+      for (const h of m.history) showChat(h);
+      feedAdd({ text:`Bạn đã vào chánh điện · ${m.users.length} người đang trực tuyến.`, cls:'note' });
+      net.count = m.users.length; net.room = m.room || net.room; applyRoom(); setNet('online');
+      break;
+    case 'join':
+      if (m.u.id === net.id) break;
+      addRemote(m.u, false); renderBoard();
+      if (me) feedAdd({ text:`${m.u.name} đã vào chánh điện`, cls:'note' });
+      break;
+    case 'leave': removeRemote(m.id); break;
+    case 'chat': case 'announce':
+      showChat(m); if (m.t==='announce') showToast('📢 ' + m.text); break;
+    case 'gift': {
+      const mine = m.id === net.id, v = mine ? me : net.users.get(m.id);
+      if (v && GIFT[m.kind]) offering(v, m.kind, m.coins, m.total, m.text, mine || m.coins >= 20);
+      break;
+    }
+    case 'del': { const el = feed.querySelector(`[data-mid="${+m.mid}"]`); if (el) el.remove(); break; }
+    case 'clear': feed.textContent=''; feedAdd({ text:'Ban quản trị đã dọn khung trò chuyện.', cls:'note' }); break;
+    case 'room': net.room = m.room; applyRoom(); break;
+    case 'err': showToast(m.msg + (m.until ? ` Hết hạn lúc ${fmtTime(m.until)}.` : '')); break;
+  }
+}
+
+/* ---- UI wiring ---- */
+let mySkin='man';
+$('skin').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; mySkin=b.dataset.skin; for (const x of e.currentTarget.children) x.setAttribute('aria-pressed', x===b); });
+const gate=$('gate'), input=$('dharma');
+try { const s=localStorage.getItem('phapdanh'); if(s) input.value=s; } catch(e){}
+function setInHall(on){
+  gate.hidden = on; $('bottom').hidden = !on; $('meChip').hidden = !on;
+  $('brand').hidden = on ? !(SITE.logo || SITE.shortName) : true;
+  for (const id of ['mute','leave','nextTrack']) $(id).hidden = !on;
+}
+$('gateForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const name = input.value.replace(/\s+/g,' ').trim().slice(0,20); if(!name){ input.focus(); return; }
+  try{ localStorage.setItem('phapdanh',name); }catch(e){}
+  input.blur(); audioStart();
+  if (!freeSeat()) evictDemo();
+  me = freeSeat() ? addVisitor(name, mySkin, false, {isMe:true}) : { name, skin:mySkin, isMe:true, ghost:true, coins:0 };
+  if (me.ghost) showToast('Chánh điện đã kín chỗ ngồi, bạn vẫn trò chuyện cùng đại chúng được.');
+  $('meName').textContent = name; setInHall(true);
+  if (net.online) hello(); else feedAdd({ name, text:'đã vào chánh điện' });
+  ttsSpeak('Hoan nghênh '+name+' vào chánh điện');
+  renderBoard();
+});
+$('gifts').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b||!me) return; const kind=b.dataset.kind, text=pick(SUTRA);
+  if (net.online && net.id) netSend({ t:'gift', kind, text });
+  else offering(me, kind, GIFT[kind].coins, me.coins + GIFT[kind].coins, text, true);
+});
+let offlineNoted = false;
+$('chatForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const inp=$('chatInput'), text=inp.value.replace(/\s+/g,' ').trim(); if(!text||!me) return;
+  if (net.online && net.id){ if (netSend({ t:'chat', text })) inp.value=''; return; }
+  feedAdd({ name:me.name, text, cls:'me' }); if (me.seat) me.bubble={ text, until:performance.now()+6000 };
+  inp.value='';
+  if (!offlineNoted){ offlineNoted=true; feedAdd({ text:'Đang ngoại tuyến: tin nhắn chỉ hiện trên máy của bạn.', cls:'note' }); }
+});
+$('chatInput').addEventListener('focus', ()=>$('ui').classList.add('typing'));
+$('chatInput').addEventListener('blur', ()=>$('ui').classList.remove('typing'));
+$('nextTrack').addEventListener('click', ()=>{ if(AC) playTrack(trackIdx+1); });
+$('mute').addEventListener('click', e=>{
+  muted=!muted; if(master) master.gain.value=muted?0:.8; if (muted) try{ speechSynthesis.cancel(); }catch(_){}
+  e.currentTarget.textContent=muted?'🔇':'🔊'; e.currentTarget.setAttribute('aria-pressed',muted);
+});
+$('leave').addEventListener('click', ()=>{
+  if (net.id){ netSend({ t:'bye' }); net.users.delete(net.id); net.id=null; }
+  removeVisitor(me); me=null; refillDemo(); setInHall(false); audioStop(); renderBoard();
+});
+canvas.addEventListener('pointerdown', ()=>{
+  if(!me||me.state!=='sit') return; const s=pick(SUTRA);
+  feedAdd({ name:me.name, text:s, cls:'me' }); me.bow=1; floaters.push({x:me.seat.x,y:me.seat.y-80,vx:0,vy:-70,t:0,life:2,s:.14});
+});
+
+/* ---- user guide ---- */
+const help=$('help'); let helpReturn=null;
+function openHelp(){ helpReturn=document.activeElement; help.hidden=false; $('closeHelp').focus(); }
+function closeHelp(){ help.hidden=true; if (helpReturn && helpReturn.focus) helpReturn.focus(); }
+$('openHelp').addEventListener('click', openHelp);
+$('helpBtn').addEventListener('click', openHelp);
+$('closeHelp').addEventListener('click', closeHelp);
+help.addEventListener('click', e=>{ if (e.target===help) closeHelp(); });
+help.addEventListener('click', e=>{ const a=e.target.closest('a[href^="#h-"]'); if(!a) return; e.preventDefault(); const t=document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior:'smooth', block:'start' }); });
+addEventListener('keydown', e=>{ if (e.key==='Escape' && !help.hidden) closeHelp(); });
+
+/* ---- phones: keep the controls above the on-screen keyboard ---- */
+const vv = window.visualViewport;
+function syncViewport(){
+  if (!vv) return; const r=document.documentElement.style;
+  if (vv.scale > 1.01){ r.removeProperty('--vvH'); r.removeProperty('--vvTop'); return; }   // user is pinch-zooming
+  r.setProperty('--vvH', vv.height+'px'); r.setProperty('--vvTop', vv.offsetTop+'px');
+}
+if (vv){ vv.addEventListener('resize', syncViewport); vv.addEventListener('scroll', syncViewport); syncViewport(); }
+
+// offline only: the decorative crowd chants and makes small offerings
+setInterval(()=>{ if (net.online || visitors.length<2) return; const v=pick(visitors); if (v===me) return;
+  if (Math.random()<.3){ const kind=pick(['petal','petal','incense','lotus']); offering(v, kind, GIFT[kind].coins, v.coins+GIFT[kind].coins, '', false); }
+  else { feedAdd({ name:v.name, text:pick(SUTRA) }); v.bow=1; }
+}, 4200);
+
+setNet('connecting'); netConnect();
+
+/* ---- render ---- */
+let last=performance.now();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){ const r=canvas.getBoundingClientRect(); const dpr=Math.min(devicePixelRatio,2); const w=Math.round(r.width*dpr), h=Math.round(r.height*dpr); if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; } ctx.setTransform(w/SW,0,0,h/SH,0,0); }
+function drawSprite(im, x, y, s, anchorY=1){ if(!im||!im.naturalWidth) return; const w=im.naturalWidth*s, h=im.naturalHeight*s; ctx.drawImage(im, x-w/2, y-h*anchorY, w, h); }
+function nameTag(text, x, y, s, isMe){
+  ctx.font = `600 ${Math.round(26*s+8)}px "Noto Serif", Georgia, serif`; const w=ctx.measureText(text).width+16, h=30*s+10;
+  ctx.fillStyle = isMe?'rgba(138,42,30,.85)':'rgba(18,10,7,.62)'; roundRect(x-w/2, y-h/2, w, h, h/2); ctx.fill();
+  if (isMe){ ctx.strokeStyle='rgba(217,164,65,.9)'; ctx.lineWidth=2; ctx.stroke(); }
+  ctx.fillStyle='#f1e3c8'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(text, x, y+1);
+}
+function bubble(text, x, y, s){
+  const fs=Math.round(24*s+12); ctx.font=`500 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`;
+  let t=text; while (ctx.measureText(t).width>380 && t.length>4) t=t.slice(0,-2); if (t!==text) t=t.trimEnd()+'…';
+  const w=ctx.measureText(t).width+fs*1.1, h=fs*1.6, bx=Math.max(8, Math.min(SW-8-w, x-w/2));
+  ctx.fillStyle='rgba(255,247,230,.95)'; roundRect(bx, y-h, w, h, fs*.5); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x-8,y); ctx.lineTo(x+8,y); ctx.lineTo(x,y+10); ctx.fill();
+  ctx.fillStyle='#3a1a08'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t, bx+w/2, y-h/2+1);
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+// optional site banner (SITE.banner): fades in over the hall for ~7 s every 5–10 minutes
+let bannerNext=0, bannerAt=0;
+function drawBanner(now){
+  if (!SITE.banner) return;
+  if (!bannerNext) bannerNext = now + 3e5 + Math.random()*3e5;
+  if (now > bannerNext){ bannerAt = now; bannerNext = now + 3e5 + Math.random()*3e5; }
+  const e=(now-bannerAt)/1000; if (!bannerAt || e>7) return;
+  ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,e*1.6,(7-e)*1.6)); ctx.font='600 30px "Noto Serif",Georgia,serif';
+  const w=Math.min(SW-80, ctx.measureText(SITE.banner).width+60), y=1060;
+  ctx.fillStyle='rgba(40,16,6,.88)'; roundRect(SW/2-w/2,y,w,54,27); ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle='rgba(226,176,79,.9)'; ctx.stroke();
+  ctx.fillStyle='#ffd98a'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(SITE.banner, SW/2, y+28, SW-120); ctx.restore();
+}
+function tick(now){
+  requestAnimationFrame(tick); resize();
+  const dt=Math.min((now-last)/1000,.05); last=now; const t=now/1000;
+  // background
+  ctx.clearRect(0,0,SW,SH);
+  if (A.hall.naturalWidth) ctx.drawImage(A.hall,0,0,SW,SH); else { ctx.fillStyle='#1a0d08'; ctx.fillRect(0,0,SW,SH); }
+  // Buddha halo (additive glow over the painted statue, pulses on the bell)
+  haloPulse=Math.max(0,haloPulse-dt*.45);
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.22+.08*Math.sin(t*1.2)+haloPulse*.5;
+  drawSprite(A.halo, SW/2, 520, 2.6+haloPulse*.4, .5); ctx.restore();
+  // incense smoke
+  ctx.save(); ctx.globalAlpha=.35; ctx.fillStyle='#e8dcc6';
+  for (let i=0;i<14;i++){ const a=((t*.09+i*.071)%1); ctx.globalAlpha=.3*(1-a); ctx.beginPath(); ctx.arc(SW/2+Math.sin(a*7+i)*18*a, 1000-a*260, 4+a*14, 0, 6.28); ctx.fill(); }
+  ctx.restore();
+  // candle flicker overlay
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.06+.04*Math.sin(t*9)*Math.sin(t*13.3); ctx.fillStyle='#ffb347'; ctx.fillRect(0,300,SW,900); ctx.restore();
+  // visitors, back to front
+  const order=[...visitors].sort((a,b)=>a.y-b.y), bubbles=[];
+  for (const v of order){
+    const anim = hasAnim(v.skin);
+    if (v.state==='walk'){
+      if (!anim){ v.x=v.seat.x; v.y=v.seat.y; v.state='sit'; }        // no strip for this skin yet: appear in place
+      else {
+        // walk up the aisle first, then step sideways into the row; speed in stage px/s scales with depth
+        const depth = (v.y-FLOOR.yTop)/(FLOOR.yBot-FLOOR.yTop), sp = (150+170*Math.max(0,Math.min(1.4,depth)))*dt;
+        const dx=v.seat.x-v.x, dy=v.seat.y-v.y;
+        if (Math.abs(dy)>3){ v.y += Math.max(-sp, Math.min(sp, dy)); v.x += (SW/2-v.x)*Math.min(1,dt*6); v.flip=false; }
+        else { v.x += Math.max(-sp, Math.min(sp, dx)); v.flip = dx<0; }
+        v.ft += dt; if (v.ft > .16){ v.ft = 0; v.frame = (v.frame+1)%4; }      // ~6 fps walk cycle
+        if (Math.abs(v.x-v.seat.x)<2 && Math.abs(v.y-v.seat.y)<3){ v.x=v.seat.x; v.y=v.seat.y; v.state='sitting'; v.sitT=0; v.flip=false; }
+      }
+    } else if (v.state==='sitting'){
+      v.sitT += dt; v.frame = 4 + Math.min(3, Math.floor(v.sitT/.22));        // 4 frames ≈ 0.9 s to sit down
+      if (v.sitT > .9){ v.state='sit'; v.frame=7; if (v.isMe) showToast('Đã an tọa. Nam mô A Di Đà Phật.'); }
+    }
+    v.fade = Math.min(1, v.fade + dt*2);
+    const sc = v.state==='walk' ? (.22+.33*((v.y-FLOOR.yTop)/(FLOOR.yBot-FLOOR.yTop))) : v.seat.scale;
+    const s = Math.max(.2, Math.min(.75, sc));
+    v.bow = Math.max(0, v.bow - dt*.7); v.glow = Math.max(0, v.glow - dt*.5);
+    const breathe = (reduce||v.state!=='sit')?0:Math.sin(t*1.1+v.phase)*2*s;
+    if (v.glow>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=v.glow*.7; const g=ctx.createRadialGradient(v.x,v.y-90*s,10,v.x,v.y-90*s,170*s); g.addColorStop(0,'rgba(255,200,110,.9)'); g.addColorStop(1,'rgba(255,160,60,0)'); ctx.fillStyle=g; ctx.fillRect(v.x-200*s,v.y-300*s,400*s,340*s); ctx.restore(); }
+    // gentle bow on gift/chant: ease in-out, pivot at the cushion, max ~4% squash
+    const bowK = v.state==='sit' ? Math.sin(Math.min(1,v.bow)*Math.PI)*.04 : 0;
+    ctx.save(); ctx.globalAlpha = v.fade; ctx.translate(v.x, v.y); if (bowK>0) ctx.transform(1,0,0,1-bowK,0,0);
+    let tagH;
+    if (anim){
+      const a = ANIM[v.skin], k = s*1.05*260/a.seatH;                         // same on-screen size as the static seated art
+      if (v.flip) ctx.scale(-1,1);
+      ctx.drawImage(A['anim_'+v.skin], v.frame*a.fw, 0, a.fw, a.fh, -a.fw*k/2, -a.fh*k + breathe, a.fw*k, a.fh*k);
+      tagH = (v.state==='sit' ? a.seatH : a.fh*.97) * k;
+    } else { drawSprite(A[v.skin]||A.man, 0, breathe, s*1.05, 1); tagH = 268*s; }
+    ctx.restore();
+    const tagY = v.y - tagH - 10*s;
+    if (!(v.demo && net.online)) nameTag(v.name, v.x, tagY, s, v.isMe);
+    if (v.bubble && now < v.bubble.until) bubbles.push([v.bubble.text, v.x, tagY - (30*s+10)/2 - 6, s]); else v.bubble = null;
+  }
+  for (const b of bubbles) bubble(...b);
+  // gift fx
+  for (let i=fx.length-1;i>=0;i--){ const f=fx[i]; f.t+=dt; const k=f.t/f.life; if(k>=1){ fx.splice(i,1); continue; }
+    const im=A[f.kind]; const pop=Math.min(1,f.t*4); const ease=1-Math.pow(1-pop,3);
+    ctx.save(); ctx.globalAlpha = k<.75?1:(1-k)/.25; drawSprite(im, f.x, f.y - k*160, f.scale*(.6+.4*ease)*.9, 1); ctx.restore();
+    if (f.kind==='bell' && f.t<.1) haloPulse=1;
+  }
+  // floating petals
+  for (let i=floaters.length-1;i>=0;i--){ const p=floaters[i]; p.t+=dt; if(p.t>p.life){ floaters.splice(i,1); continue; }
+    p.x+=p.vx*dt+Math.sin(p.t*3+i)*20*dt; p.y+=p.vy*dt; ctx.save(); ctx.globalAlpha=Math.min(1,(p.life-p.t)); ctx.translate(p.x,p.y); ctx.rotate(Math.sin(p.t*2+i)*.6); drawSprite(A.petal,0,0,p.s,.5); ctx.restore(); }
+  drawBanner(now);
+}
+requestAnimationFrame(tick);
+</script>
+
+</body>
+</html>
