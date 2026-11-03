@@ -75,6 +75,10 @@ input{font:inherit}
 #board ol{margin:0;padding-left:18px;display:grid;gap:2px}
 #board li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #board li span{float:right;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:8px}
+#board p{margin:5px 0 0;padding-top:4px;border-top:1px solid rgba(217,164,65,.2);color:var(--muted);font-size:11px;white-space:nowrap}
+#board p b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+#board ol:empty{display:none}
+#board ol:empty+p{margin:0;padding:0;border:0}
 #feed{position:absolute;left:calc(10px + var(--sal));bottom:4px;width:min(66%,340px);max-height:min(36%,260px);overflow-y:auto;overscroll-behavior:contain;
   display:flex;flex-direction:column;gap:5px;padding-top:24px;pointer-events:auto;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(to bottom,transparent,#000 24px);mask-image:linear-gradient(to bottom,transparent,#000 24px)}
@@ -97,14 +101,20 @@ input{font:inherit}
 .gbtn b{font-family:var(--display);color:var(--gold);font-size:13px;font-weight:600;white-space:nowrap}
 .gbtn small{color:var(--muted);font-size:10px}
 .gbtn:hover{border-color:var(--gold)}
-/* narrow phones: the four offerings share one row instead of scrolling */
-@media (max-width:480px){#gifts{display:grid;grid-template-columns:repeat(4,1fr)}.gbtn{min-width:0;padding:5px 2px}.gbtn b{font-size:12px}}
+.gbtn[aria-expanded="true"]{border-color:var(--gold);background:rgba(138,42,30,.8)}
+/* phóng sanh: species picker floats just above the bottom bar */
+#bottom{position:relative}
+#releases{position:absolute;bottom:100%;left:calc(10px + var(--sal));width:min(calc(100% - 20px - var(--sal) - var(--sar)),330px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  padding:6px;margin-bottom:2px;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:in .2s ease-out}
+#releases .gbtn{min-width:0}
+/* narrow phones: the five offerings share one row instead of scrolling */
+@media (max-width:480px){#gifts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.gbtn{min-width:0;padding:5px 1px}#gifts .gbtn b{font-size:11px;white-space:normal;text-align:center;line-height:1.2}}
 #chatForm{display:flex;gap:6px}
 #chatInput{flex:1;min-width:0;font-size:16px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.55);color:var(--fg)}
 #chatInput::placeholder{color:#8d7a62}
 #chatInput:disabled{opacity:.6}
 #send{flex:none;border-radius:999px;padding:0 16px;background:var(--red);border:1px solid #b8452f;color:#fff3dc;font-weight:600}
-@media (pointer:coarse){#ui.typing #gifts,#ui.typing #board{display:none}}
+@media (pointer:coarse){#ui.typing #gifts,#ui.typing #releases,#ui.typing #board{display:none}}
 
 #toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 15px;font-family:var(--display);color:var(--gold);font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;width:max-content;max-width:88%;text-align:center}
 #toast.show{opacity:1}
@@ -170,7 +180,7 @@ input{font:inherit}
     <div id="top">
       <div class="grp">
         <span class="brand" id="brand" hidden><img id="brandLogo" alt=""><span id="brandName"></span></span>
-        <span class="chip" id="meChip" hidden><b id="meName"></b></span>
+        <span class="chip" id="meChip" hidden title="Điểm công đức lưu trên máy này"><b id="meName"></b><span class="n" id="meCoins"></span></span>
         <span class="chip" id="countChip" title="Trạng thái kết nối"><span class="dot" id="netDot"></span><span class="n" id="count">0</span><span id="countLbl">phật tử</span></span>
       </div>
       <div class="grp right">
@@ -181,7 +191,7 @@ input{font:inherit}
       </div>
     </div>
     <div class="mid">
-      <div id="board" hidden><h3>Tấm lòng thành</h3><ol id="boardList"></ol></div>
+      <div id="board" hidden><h3>Tấm lòng thành</h3><ol id="boardList"></ol><p id="relCount" hidden>Đã phóng sanh <b id="relN">0</b> sinh linh</p></div>
       <div id="feed" role="log" aria-live="polite" aria-label="Khung trò chuyện"></div>
     </div>
     <div id="bottom" hidden>
@@ -190,6 +200,12 @@ input{font:inherit}
         <button class="gbtn" data-kind="incense"><b>Dâng hương</b><small>5 điểm</small></button>
         <button class="gbtn" data-kind="lotus"><b>Hoa sen</b><small>20 điểm</small></button>
         <button class="gbtn" data-kind="bell"><b>Thỉnh chuông</b><small>99 điểm</small></button>
+        <button class="gbtn" data-kind="release" id="releaseBtn" aria-expanded="false" aria-controls="releases"><b>Phóng sanh</b><small>10 điểm</small></button>
+      </div>
+      <div id="releases" role="group" aria-label="Chọn loài để phóng sanh" hidden>
+        <button class="gbtn" data-kind="bird"><b>🕊️ Chim</b><small>9 con</small></button>
+        <button class="gbtn" data-kind="fish"><b>🐟 Cá</b><small>9 con</small></button>
+        <button class="gbtn" data-kind="turtle"><b>🐢 Rùa</b><small>3 con</small></button>
       </div>
       <form id="chatForm" autocomplete="off">
         <input id="chatInput" maxlength="200" placeholder="Nhắn với đại chúng…" enterkeyhint="send" aria-label="Nội dung tin nhắn">
@@ -218,7 +234,7 @@ input{font:inherit}
         <li>Nhập <b>pháp danh</b> (tên hiển thị). Không cần mật khẩu hay tài khoản.</li>
         <li>Chọn <b>y phục</b> cho hình nhân của bạn rồi bấm <b>Vào chánh điện</b>.</li>
         <li>Gõ vào ô <b>Nhắn với đại chúng</b> ở dưới cùng để trò chuyện.</li>
-        <li><b>Chạm vào chánh điện</b> để tụng một câu, bấm <b>Cánh sen · Dâng hương…</b> để dâng lễ (tượng trưng, không mất tiền).</li>
+        <li><b>Chạm vào chánh điện</b> để tụng một câu, bấm <b>Cánh sen · Dâng hương…</b> để dâng lễ, <b>Phóng sanh</b> để thả chim, cá, rùa (tượng trưng, không mất tiền).</li>
       </ol>
       <button type="button" class="linkbtn" id="openHelp">📖 Xem hướng dẫn sử dụng đầy đủ</button>
       <span class="hint" id="voiceInfo">Đang tìm giọng đọc tiếng Việt…</span>
@@ -233,7 +249,7 @@ input{font:inherit}
       <div class="body">
         <nav class="toc" aria-label="Mục lục">
           <a href="#h-start">Vào chánh điện</a><a href="#h-screen">Màn hình</a><a href="#h-chat">Trò chuyện</a><a href="#h-chant">Tụng kinh</a>
-          <a href="#h-gift">Dâng lễ</a><a href="#h-sound">Âm thanh</a><a href="#h-mobile">Điện thoại</a><a href="#h-faq">Sự cố thường gặp</a><a href="#h-privacy">Quyền riêng tư</a>
+          <a href="#h-gift">Dâng lễ · Phóng sanh</a><a href="#h-sound">Âm thanh</a><a href="#h-mobile">Điện thoại</a><a href="#h-faq">Sự cố thường gặp</a><a href="#h-privacy">Quyền riêng tư</a>
         </nav>
 
         <h3 id="h-start">1. Vào chánh điện</h3>
@@ -256,9 +272,9 @@ input{font:inherit}
           <tr><td>🔊 / 🔇</td><td>Tắt hoặc bật toàn bộ âm thanh (nhạc, chuông, mõ).</td></tr>
           <tr><td>?</td><td>Mở hướng dẫn này.</td></tr>
           <tr><td>Rời</td><td>Rời chánh điện, quay về trang đầu. Hình nhân của bạn đứng dậy và nhường chỗ.</td></tr>
-          <tr><td>Tấm lòng thành</td><td>Bảng bên phải: ba người có nhiều điểm dâng lễ nhất trong buổi.</td></tr>
+          <tr><td>Tấm lòng thành</td><td>Bảng bên phải: ba người có nhiều điểm dâng lễ nhất trong buổi, và tổng số sinh linh đại chúng đã phóng sanh.</td></tr>
           <tr><td>Khung trò chuyện</td><td>Bên trái, phía trên ô nhập. Vuốt lên để xem tin cũ.</td></tr>
-          <tr><td>Thanh dâng lễ</td><td>Cánh sen, Dâng hương, Hoa sen, Thỉnh chuông. Trên điện thoại vuốt ngang để xem hết.</td></tr>
+          <tr><td>Thanh dâng lễ</td><td>Cánh sen, Dâng hương, Hoa sen, Thỉnh chuông, Phóng sanh.</td></tr>
           <tr><td>Ô nhắn tin</td><td>Dưới cùng. Gõ rồi bấm <b>Gửi</b> hoặc phím Enter.</td></tr>
         </table>
         <p>Hình nhân không có tên trên đầu là hình trang trí để chánh điện ấm cúng, không phải người thật.</p>
@@ -277,9 +293,10 @@ input{font:inherit}
         <h3 id="h-chant">4. Tụng kinh</h3>
         <p>Khi đã an tọa, <b>chạm vào bất kỳ chỗ nào trên chánh điện</b> (ngoài các nút) để tụng một câu, ví dụ "Nam mô A Di Đà Phật". Hình nhân của bạn cúi lạy, một cánh sen bay lên. Câu tụng chỉ hiện trên máy bạn, không gửi cho mọi người. Muốn chia sẻ lời nguyện với đại chúng, hãy gõ vào ô trò chuyện.</p>
 
-        <h3 id="h-gift">5. Dâng lễ (tượng trưng)</h3>
+        <h3 id="h-gift">5. Dâng lễ và phóng sanh (tượng trưng)</h3>
         <p>Bấm một trong các nút <b>Cánh sen (1 điểm) · Dâng hương (5) · Hoa sen (20) · Thỉnh chuông (99)</b>. Hiệu ứng hoa sen, khói hương, chuông hiện trên hình nhân của bạn, kèm một lời nguyện. Thỉnh chuông có tiếng đại hồng chung và mưa cánh hoa trước tượng Phật.</p>
-        <div class="box"><b>Hoàn toàn miễn phí.</b> Điểm chỉ là biểu tượng tấm lòng, không phải tiền, không có thanh toán. Điểm cộng dồn trong buổi và hiện ở bảng <b>Tấm lòng thành</b>. Rời chánh điện thì điểm bắt đầu lại từ đầu.</div>
+        <p><b>Phóng sanh:</b> bấm nút <b>Phóng sanh</b> rồi chọn loài: <b>Chim</b> (9 con bay lên khỏi mái chánh điện), <b>Cá</b> (9 con nhảy xuống hồ phía trước) hoặc <b>Rùa</b> (3 con bò ra cửa). Mỗi lần phóng sanh được 10 điểm, kèm một lời nguyện hồi hướng. Số sinh linh cả đại chúng đã phóng sanh hiện ở cuối bảng <b>Tấm lòng thành</b>. Bấm lại nút <b>Phóng sanh</b> hoặc phím Esc để đóng bảng chọn.</p>
+        <div class="box"><b>Hoàn toàn miễn phí.</b> Điểm chỉ là biểu tượng tấm lòng, không phải tiền, không có thanh toán. Điểm công đức được <b>lưu trên máy của bạn</b> (cạnh pháp danh ở góc trên), cộng dồn qua các lần vào chánh điện và hiện ở bảng <b>Tấm lòng thành</b>. Xóa dữ liệu trình duyệt hoặc dùng máy khác thì điểm bắt đầu lại từ 0.</div>
 
         <h3 id="h-sound">6. Âm thanh và giọng đọc</h3>
         <ul>
@@ -297,7 +314,7 @@ input{font:inherit}
         <h3 id="h-mobile">7. Dùng trên điện thoại</h3>
         <ul>
           <li>Nên cầm <b>dọc</b>: chánh điện phủ kín màn hình. Cầm ngang thì chánh điện ở giữa, khung trò chuyện và nút bấm nằm hai bên.</li>
-          <li>Khi gõ tin nhắn, thanh dâng lễ tạm ẩn để nhường chỗ cho bàn phím, gõ xong sẽ hiện lại.</li>
+          <li>Khi gõ tin nhắn, thanh dâng lễ và bảng chọn phóng sanh tạm ẩn để nhường chỗ cho bàn phím, gõ xong sẽ hiện lại.</li>
           <li><b>Thêm vào màn hình chính</b> để mở như một ứng dụng: trên iPhone bấm nút Chia sẻ → <i>Thêm vào MH chính</i>. Trên Android bấm menu ⋮ → <i>Thêm vào màn hình chính</i>.</li>
           <li>iPhone đang gạt <b>chế độ im lặng</b> có thể tắt tiếng trang web. Hãy gạt lại công tắc bên hông máy nếu không nghe tiếng.</li>
           <li>Khi khóa màn hình hoặc chuyển ứng dụng, kết nối có thể ngắt. Mở lại trang thì trang tự kết nối lại sau vài giây. Nếu cần, bấm <b>Rời</b> rồi vào lại.</li>
@@ -311,13 +328,13 @@ input{font:inherit}
           <tr><td>Báo "gửi hơi nhanh" / "chế độ chậm"</td><td>Chờ vài giây rồi gửi tiếp.</td></tr>
           <tr><td>Báo "tạm khóa trò chuyện"</td><td>Ban quản trị đang khóa chung, hoặc tài khoản của bạn bị tạm khóa vì vi phạm quy tắc. Khóa tự hết hạn theo thời gian ghi trong thông báo.</td></tr>
           <tr><td>Pháp danh bị từ chối</td><td>Tên có từ không phù hợp. Hãy chọn tên khác.</td></tr>
-          <tr><td>Chánh điện kín chỗ</td><td>Bạn vẫn trò chuyện và dâng lễ được, chỉ không có hình nhân ngồi trên bồ đoàn.</td></tr>
+          <tr><td>Chánh điện kín chỗ</td><td>Bạn vẫn trò chuyện, dâng lễ và phóng sanh được, chỉ không có hình nhân ngồi trên bồ đoàn.</td></tr>
           <tr><td>Màn hình chậm, giật</td><td>Đóng bớt thẻ và ứng dụng khác. Máy cũ nên dùng Chrome hoặc Safari bản mới.</td></tr>
         </table>
 
         <h3 id="h-privacy">9. Quyền riêng tư</h3>
         <ul>
-          <li>Trang không yêu cầu tài khoản, email hay số điện thoại. Pháp danh chỉ lưu trên trình duyệt của bạn.</li>
+          <li>Trang không yêu cầu tài khoản, email hay số điện thoại. Pháp danh và điểm công đức chỉ lưu trên trình duyệt của bạn.</li>
           <li>Tin nhắn hiện công khai cho mọi người đang trong chánh điện. Máy chủ giữ một số tin gần nhất để người mới vào xem, và có thể ghi nhật ký để ban quản trị xử lý vi phạm. Địa chỉ IP chỉ ban quản trị thấy được.</li>
           <li>Không chia sẻ thông tin cá nhân, số tài khoản hay mật khẩu trong khung trò chuyện.</li>
         </ul>
@@ -489,8 +506,10 @@ function renderBoard(){
   const top = pool.filter(v=>v.coins>0).sort((a,b)=>b.coins-a.coins).slice(0,3);
   const ol=$('boardList'); ol.textContent='';
   for (const v of top){ const li=document.createElement('li'); const s=document.createElement('span'); s.textContent=v.coins; li.append(s, v.name); ol.append(li); }
-  $('board').hidden = top.length===0;
+  $('relN').textContent = released.toLocaleString('vi-VN'); $('relCount').hidden = !released;
+  $('board').hidden = top.length===0 && !released;
 }
+let released = 0;   // creatures set free in the hall: from the server when online, on this device when offline
 renderBoard();
 const fmtTime = ms => new Date(ms).toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' });
 
@@ -499,9 +518,17 @@ const GIFT = { petal:{ label:'Cánh sen', coins:1 }, incense:{ label:'Dâng hư�
 const SUTRA = ['Nam mô A Di Đà Phật','Nam mô Bổn Sư Thích Ca Mâu Ni Phật','Nam mô Đại Bi Quán Thế Âm Bồ Tát','Nguyện cầu bình an cho gia đình','Cầu cho cha mẹ được khỏe mạnh','Nguyện đem công đức này hướng về khắp tất cả'];
 const pick = a => a[Math.floor(Math.random()*a.length)];
 // v: visitor (may have no seat when the hall is full); total: v's merit after this offering
+// merit points live on this device (localStorage), next to the saved pháp danh
+const MERIT_KEY = 'congduc', MERIT_MAX = 999999;
+function loadMerit(){ try { const n = parseInt(localStorage.getItem(MERIT_KEY), 10); return Number.isFinite(n) ? Math.max(0, Math.min(MERIT_MAX, n)) : 0; } catch(e){ return 0; } }
+function setCoins(v, total){
+  v.coins = total; if (v !== me) return;
+  $('meCoins').textContent = `· ${total.toLocaleString('vi-VN')} điểm`;
+  try { localStorage.setItem(MERIT_KEY, String(total)); } catch(e){}
+}
 function offering(v, kind, coins, total, text, loud){
   const label = GIFT[kind].label, big = coins >= 99;
-  v.coins = total; v.glow = 1; v.bow = 1;
+  setCoins(v, total); v.glow = 1; v.bow = 1;
   if (v.seat){
     fx.push({ kind, x:v.seat.x, y:v.seat.y-120*v.seat.scale, t:0, life: big?3.2:2.2, scale: v.seat.scale*(big?1.6:1.1) });
     // petals drift up from the seat; big gifts also shower the Buddha
@@ -511,6 +538,96 @@ function offering(v, kind, coins, total, text, loud){
   feedAdd({ name:v.name, text:`dâng ${label} (${coins} điểm)` + (text?` · "${text}"`:''), cls:'gift' + (v.isMe?' me':'') });
   if (loud){ showToast(`${v.name} dâng ${label}` + (text?` — ${text}`:'')); ttsSpeak(`${v.name} dâng ${label}. ${text||''}`); }
   renderBoard();
+}
+
+/* ---- phóng sanh (symbolic life release): birds fly out through the roof, fish leap into the pond at the front, turtles crawl out the door ---- */
+const RELEASE = { bird:{ label:'chim', count:9 }, fish:{ label:'cá', count:9 }, turtle:{ label:'rùa', count:3 } };
+const RELEASE_COINS = 10;
+const RELEASE_VOW = ['Nguyện cho muôn loài được tự do, thoát mọi khổ nạn','Nguyện các chúng sanh sớm được vãng sanh Tịnh Độ','Nguyện đem công đức phóng sanh hồi hướng cho cha mẹ','Nguyện tất cả chúng sanh đều được an vui','Nam mô A Di Đà Phật'];
+const critters = [], ripples = [];
+const depthScale = y => Math.max(.2, Math.min(.75, .22+.33*(y-FLOOR.yTop)/(FLOOR.yBot-FLOOR.yTop)));
+function makeCritter(kind, x, y, s, i){
+  const c = { kind, x:x+(Math.random()-.5)*80*s, y, s, t:-i*.14, phase:Math.random()*6.28 };
+  if (kind==='bird'){ c.vx = (Math.random()<.5?-1:1)*(70+Math.random()*170); c.vy = -(240+Math.random()*160); }
+  else if (kind==='fish'){ c.vx = (SW/2-x)*.35 + (Math.random()-.5)*260; c.vy = -(260+Math.random()*180); c.color = pick(['#f08a2c','#f4ede0','#e5482e','#f6c14a']); }
+  else { c.x = x+(i-1)*90*s; c.t = -i*.45; c.vx = (SW/2-c.x)*.06; c.vy = 120+Math.random()*30; }
+  return c;
+}
+// v: visitor (may have no seat); total: v's merit after this release; hallTotal: creatures released in the hall so far
+function releaseLife(v, kind, coins, total, hallTotal, text, loud){
+  const r = RELEASE[kind];
+  setCoins(v, total); v.glow = 1; v.bow = 1;
+  released = hallTotal;
+  // from wherever the avatar is (it may still be walking to its seat); no seat: from the front of the hall
+  const x = v.seat ? v.x : SW/2, y = v.seat ? v.y-70*depthScale(v.y) : FLOOR.yBot, s = v.seat ? depthScale(v.y) : .55;
+  for (let i=0;i<r.count;i++) critters.push(makeCritter(kind, x, y, s, i));
+  const what = `phóng sanh ${r.count} con ${r.label}`;
+  feedAdd({ name:v.name, text:`${what} (${coins} điểm)` + (text?` · "${text}"`:''), cls:'gift' + (v.isMe?' me':'') });
+  if (loud){ showToast(`${v.name} ${what}` + (text?` — ${text}`:'')); ttsSpeak(`${v.name} ${what}. ${text||''}`); }
+  renderBoard();
+}
+function drawCritters(dt, t){
+  for (let i=critters.length-1;i>=0;i--){
+    const c=critters[i]; c.t+=dt; if (c.t<0) continue;
+    if (c.kind==='bird'){
+      c.vy -= 40*dt; c.vx *= 1+dt*.4; c.x += c.vx*dt; c.y += c.vy*dt + Math.sin(c.t*5+c.phase)*30*dt;
+      if (c.y < -80 || c.x < -120 || c.x > SW+120){ critters.splice(i,1); continue; }
+      drawBird(c, 170*Math.max(.45, c.s)*Math.max(.55, 1-c.t*.12), t);   // shrink as they rise toward the roof
+    } else if (c.kind==='fish'){
+      c.vy += 700*dt; c.x += c.vx*dt; c.y += c.vy*dt;
+      if (c.vy > 0 && c.y > SH-70){ ripples.push({ x:c.x, y:SH-55, t:0 }); critters.splice(i,1); continue; }
+      drawFish(c, 150*Math.max(.4, depthScale(c.y)));
+    } else {
+      c.x += c.vx*dt; c.y += c.vy*dt*(.6+depthScale(c.y));
+      if (c.y > SH+60){ critters.splice(i,1); continue; }
+      drawTurtle(c, 190*Math.max(.4, depthScale(c.y)));
+    }
+  }
+}
+function drawBird(c, sz, t){
+  const flap = Math.sin(t*15+c.phase);
+  ctx.save(); ctx.translate(c.x, c.y); if (c.vx<0) ctx.scale(-1,1);
+  ctx.shadowColor='rgba(255,215,140,.7)'; ctx.shadowBlur=14; ctx.fillStyle='#f7f0e2';
+  ctx.beginPath(); ctx.ellipse(0, 0, sz*.42, sz*.15, -.25, 0, 6.28); ctx.fill();                       // body
+  ctx.beginPath(); ctx.arc(sz*.38, -sz*.14, sz*.11, 0, 6.28); ctx.fill();                              // head
+  ctx.beginPath(); ctx.moveTo(-sz*.35, 0); ctx.lineTo(-sz*.62, -sz*.12); ctx.lineTo(-sz*.6, sz*.08); ctx.fill();   // tail
+  ctx.beginPath(); ctx.moveTo(sz*.12, -sz*.06);                                                        // wing, flapping
+  ctx.quadraticCurveTo(sz*.05, -sz*.7*flap, -sz*.3, -sz*.75*flap); ctx.quadraticCurveTo(-sz*.18, -sz*.2*flap, -sz*.22, 0); ctx.fill();
+  ctx.shadowBlur=0; ctx.fillStyle='#d9a441'; ctx.beginPath(); ctx.moveTo(sz*.47,-sz*.16); ctx.lineTo(sz*.58,-sz*.12); ctx.lineTo(sz*.47,-sz*.09); ctx.fill();   // beak
+  ctx.restore();
+}
+function drawFish(c, sz){
+  const wag = Math.sin(c.t*18+c.phase)*.35;
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(c.vy, c.vx)); if (c.vx<0) ctx.scale(1,-1);
+  ctx.fillStyle=c.color; ctx.beginPath(); ctx.ellipse(0, 0, sz*.45, sz*.18, 0, 0, 6.28); ctx.fill();
+  ctx.save(); ctx.translate(-sz*.4, 0); ctx.rotate(wag); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-sz*.3,-sz*.2); ctx.lineTo(-sz*.3,sz*.2); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.fillStyle='#1b0d06'; ctx.beginPath(); ctx.arc(sz*.28, -sz*.05, sz*.035, 0, 6.28); ctx.fill();
+  ctx.restore();
+}
+function drawTurtle(c, sz){
+  const step = Math.sin(c.t*7+c.phase)*sz*.06;
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(c.vy, c.vx)-Math.PI/2);   // seen from above, head toward the door
+  ctx.fillStyle='#8f9c5c';
+  for (const [lx,ly,k] of [[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]]){ ctx.beginPath(); ctx.ellipse(lx*sz*.36, ly*sz*.22+k*step, sz*.1, sz*.07, 0, 0, 6.28); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(0, sz*.42, sz*.1, sz*.12, 0, 0, 6.28); ctx.fill();                       // head
+  ctx.fillStyle='#5b7236'; ctx.strokeStyle='#2f3d1a'; ctx.lineWidth=Math.max(1.5, sz*.03);
+  ctx.beginPath(); ctx.ellipse(0, 0, sz*.36, sz*.32, 0, 0, 6.28); ctx.fill(); ctx.stroke();             // shell
+  ctx.beginPath(); ctx.ellipse(0, 0, sz*.17, sz*.15, 0, 0, 6.28); ctx.stroke();
+  for (let a=0;a<6;a++){ const q=a*Math.PI/3; ctx.beginPath(); ctx.moveTo(Math.cos(q)*sz*.17, Math.sin(q)*sz*.15); ctx.lineTo(Math.cos(q)*sz*.36, Math.sin(q)*sz*.32); ctx.stroke(); }
+  ctx.restore();
+}
+// the pond at the front of the hall shows up while fish are jumping in
+let pondA = 0;
+function drawPond(dt){
+  pondA = Math.max(0, Math.min(1, pondA + (critters.some(c=>c.kind==='fish') || ripples.length ? dt*1.5 : -dt*.6)));
+  if (pondA <= 0) return;
+  ctx.save(); ctx.globalAlpha = pondA*.75;
+  const g = ctx.createRadialGradient(SW/2, SH-40, 20, SW/2, SH-40, 480); g.addColorStop(0,'rgba(70,140,170,.75)'); g.addColorStop(1,'rgba(30,70,90,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(SW/2, SH-40, 480, 110, 0, 0, 6.28); ctx.fill();
+  ctx.strokeStyle='rgba(220,240,255,.8)';
+  for (let i=ripples.length-1;i>=0;i--){ const r=ripples[i]; r.t+=dt; if (r.t>1.4){ ripples.splice(i,1); continue; }
+    ctx.globalAlpha = pondA*(1-r.t/1.4); ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(r.x, r.y, 14+r.t*70, 4+r.t*18, 0, 0, 6.28); ctx.stroke(); }
+  ctx.restore();
 }
 
 /* ==========================================================
@@ -541,7 +658,7 @@ function netConnect(){
 }
 function netRetry(){ net.fails++; clearTimeout(net.timer); net.timer = setTimeout(netConnect, Math.min(60000, 1000 * 2 ** Math.min(net.fails, 6))); }
 function netSend(m){ if (net.ws && net.ws.readyState===1){ net.ws.send(JSON.stringify(m)); return true; } return false; }
-function hello(){ if (me) netSend({ t:'hello', name:me.name, skin:me.skin }); }
+function hello(){ if (me) netSend({ t:'hello', name:me.name, skin:me.skin, coins:me.coins }); }
 // reconnect right away when a phone comes back from sleep or the network returns
 document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && !net.ws && net.state!=='offline') { net.fails=0; netConnect(); } });
 addEventListener('online', ()=>{ if (!net.ws){ net.fails=0; netConnect(); } });
@@ -571,7 +688,7 @@ function applyRoom(){
 function onNet(m){
   switch (m.t){
     case 'hi':
-      net.online = true; net.fails = 0; net.count = m.online|0; net.room = m.room || net.room;
+      net.online = true; net.fails = 0; net.count = m.online|0; net.room = m.room || net.room; released = m.released|0;
       setNet('online'); applyRoom(); if (me) hello(); break;
     case 'count': net.count = m.online|0; setNet('online'); break;
     case 'welcome':
@@ -580,7 +697,7 @@ function onNet(m){
       feed.textContent = '';
       for (const h of m.history) showChat(h);
       feedAdd({ text:`Bạn đã vào chánh điện · ${m.users.length} người đang trực tuyến.`, cls:'note' });
-      net.count = m.users.length; net.room = m.room || net.room; applyRoom(); setNet('online');
+      net.count = m.users.length; net.room = m.room || net.room; released = m.released|0; applyRoom(); setNet('online');
       break;
     case 'join':
       if (m.u.id === net.id) break;
@@ -593,6 +710,12 @@ function onNet(m){
     case 'gift': {
       const mine = m.id === net.id, v = mine ? me : net.users.get(m.id);
       if (v && GIFT[m.kind]) offering(v, m.kind, m.coins, m.total, m.text, mine || m.coins >= 20);
+      break;
+    }
+    case 'release': {
+      const mine = m.id === net.id, v = mine ? me : net.users.get(m.id);
+      if (v && RELEASE[m.kind]) releaseLife(v, m.kind, m.coins, m.total, m.released|0, m.text, mine);
+      else { released = m.released|0; renderBoard(); }
       break;
     }
     case 'del': { const el = feed.querySelector(`[data-mid="${+m.mid}"]`); if (el) el.remove(); break; }
@@ -611,6 +734,7 @@ function setInHall(on){
   gate.hidden = on; $('bottom').hidden = !on; $('meChip').hidden = !on;
   $('brand').hidden = on ? !(SITE.logo || SITE.shortName) : true;
   for (const id of ['mute','leave','nextTrack']) $(id).hidden = !on;
+  showReleases(false);
 }
 $('gateForm').addEventListener('submit', e=>{
   e.preventDefault();
@@ -619,6 +743,7 @@ $('gateForm').addEventListener('submit', e=>{
   input.blur(); audioStart();
   if (!freeSeat()) evictDemo();
   me = freeSeat() ? addVisitor(name, mySkin, false, {isMe:true}) : { name, skin:mySkin, isMe:true, ghost:true, coins:0 };
+  setCoins(me, loadMerit());
   if (me.ghost) showToast('Chánh điện đã kín chỗ ngồi, bạn vẫn trò chuyện cùng đại chúng được.');
   $('meName').textContent = name; setInHall(true);
   if (net.online) hello(); else feedAdd({ name, text:'đã vào chánh điện' });
@@ -626,9 +751,18 @@ $('gateForm').addEventListener('submit', e=>{
   renderBoard();
 });
 $('gifts').addEventListener('click', e=>{
-  const b=e.target.closest('button'); if(!b||!me) return; const kind=b.dataset.kind, text=pick(SUTRA);
+  const b=e.target.closest('button'); if(!b||!me) return; const kind=b.dataset.kind;
+  if (kind==='release') return showReleases($('releases').hidden);
+  const text=pick(SUTRA);
   if (net.online && net.id) netSend({ t:'gift', kind, text });
   else offering(me, kind, GIFT[kind].coins, me.coins + GIFT[kind].coins, text, true);
+});
+function showReleases(on){ $('releases').hidden = !on; $('releaseBtn').setAttribute('aria-expanded', on); }
+$('releases').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b||!me) return; const kind=b.dataset.kind, text=pick(RELEASE_VOW);
+  showReleases(false);
+  if (net.online && net.id) netSend({ t:'release', kind, text });
+  else releaseLife(me, kind, RELEASE_COINS, me.coins + RELEASE_COINS, released + RELEASE[kind].count, text, true);
 });
 let offlineNoted = false;
 $('chatForm').addEventListener('submit', e=>{
@@ -664,7 +798,7 @@ $('helpBtn').addEventListener('click', openHelp);
 $('closeHelp').addEventListener('click', closeHelp);
 help.addEventListener('click', e=>{ if (e.target===help) closeHelp(); });
 help.addEventListener('click', e=>{ const a=e.target.closest('a[href^="#h-"]'); if(!a) return; e.preventDefault(); const t=document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior:'smooth', block:'start' }); });
-addEventListener('keydown', e=>{ if (e.key==='Escape' && !help.hidden) closeHelp(); });
+addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (!help.hidden) closeHelp(); else if (!$('releases').hidden){ showReleases(false); $('releaseBtn').focus(); } });
 
 /* ---- phones: keep the controls above the on-screen keyboard ---- */
 const vv = window.visualViewport;
@@ -675,9 +809,11 @@ function syncViewport(){
 }
 if (vv){ vv.addEventListener('resize', syncViewport); vv.addEventListener('scroll', syncViewport); syncViewport(); }
 
-// offline only: the decorative crowd chants and makes small offerings
+// offline only: the decorative crowd chants, makes small offerings and now and then a life release
 setInterval(()=>{ if (net.online || visitors.length<2) return; const v=pick(visitors); if (v===me) return;
-  if (Math.random()<.3){ const kind=pick(['petal','petal','incense','lotus']); offering(v, kind, GIFT[kind].coins, v.coins+GIFT[kind].coins, '', false); }
+  const roll=Math.random();
+  if (roll<.04){ const kind=pick(['bird','fish','turtle']); releaseLife(v, kind, RELEASE_COINS, v.coins+RELEASE_COINS, released+RELEASE[kind].count, '', false); }
+  else if (roll<.3){ const kind=pick(['petal','petal','incense','lotus']); offering(v, kind, GIFT[kind].coins, v.coins+GIFT[kind].coins, '', false); }
   else { feedAdd({ name:v.name, text:pick(SUTRA) }); v.bow=1; }
 }, 4200);
 
@@ -732,6 +868,7 @@ function tick(now){
   ctx.restore();
   // candle flicker overlay
   ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.06+.04*Math.sin(t*9)*Math.sin(t*13.3); ctx.fillStyle='#ffb347'; ctx.fillRect(0,300,SW,900); ctx.restore();
+  drawPond(dt);
   // visitors, back to front
   const order=[...visitors].sort((a,b)=>a.y-b.y), bubbles=[];
   for (const v of order){
@@ -782,6 +919,7 @@ function tick(now){
   // floating petals
   for (let i=floaters.length-1;i>=0;i--){ const p=floaters[i]; p.t+=dt; if(p.t>p.life){ floaters.splice(i,1); continue; }
     p.x+=p.vx*dt+Math.sin(p.t*3+i)*20*dt; p.y+=p.vy*dt; ctx.save(); ctx.globalAlpha=Math.min(1,(p.life-p.t)); ctx.translate(p.x,p.y); ctx.rotate(Math.sin(p.t*2+i)*.6); drawSprite(A.petal,0,0,p.s,.5); ctx.restore(); }
+  drawCritters(dt, t);
   drawBanner(now);
 }
 requestAnimationFrame(tick);

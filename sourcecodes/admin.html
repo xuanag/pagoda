@@ -67,6 +67,7 @@ td.act button+button{margin-left:4px}
     <span class="chip" id="conn">Đang kết nối…</span>
     <span class="chip" id="stOnline" hidden>0 trong chánh điện</span>
     <span class="chip" id="stViewers" hidden>0 kết nối</span>
+    <span class="chip" id="stReleased" hidden>0 sinh linh được phóng sanh</span>
     <button id="logout" hidden>Đăng xuất</button>
   </div>
 </header>
@@ -144,7 +145,7 @@ const dateTime = ms => new Date(ms).toLocaleString('vi-VN', { hour:'2-digit', mi
 function setConn(ok, text){ const c=$('conn'); c.className='chip ' + (ok?'ok':'bad'); c.textContent=text; }
 function showDash(on){
   $('login').hidden = on; $('dash').hidden = !on;
-  for (const id of ['stOnline','stViewers','logout']) $(id).hidden = !on;
+  for (const id of ['stOnline','stViewers','stReleased','logout']) $(id).hidden = !on;
 }
 function connect(){
   ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws');
@@ -208,6 +209,7 @@ function renderBlocks(){
 function render(){
   $('stOnline').textContent = `${state.users.length} trong chánh điện`;
   $('stViewers').textContent = `${state.viewers} kết nối`;
+  $('stReleased').textContent = `${(state.released||0).toLocaleString('vi-VN')} sinh linh được phóng sanh`;
   $('since').textContent = dateTime(state.startedAt);
   renderRoom(); renderUsers(); renderMsgs(); renderBlocks();
 }

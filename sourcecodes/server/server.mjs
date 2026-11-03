@@ -1,6 +1,6 @@
 // Chánh Điện Online — web server
 // Serves the public site (index.html, admin.html, /assets) and runs the shared hall over one WebSocket (/ws):
-// who is seated, chat, symbolic offerings, and moderation for the admin page.
+// who is seated, chat, symbolic offerings and life release (phóng sanh), and moderation for the admin page.
 //
 //   cd server && npm install && npm start        → http://localhost:8080   (admin: /admin.html)
 //
@@ -67,8 +67,11 @@ const perIp = new Map();      // ip → open sockets
 const room = { slowMode: 0, locked: false };
 const SKINS = new Set(['man', 'woman', 'granny']);
 const GIFTS = { petal: 1, incense: 5, lotus: 20, bell: 99 };
+const RELEASES = { bird: 9, fish: 9, turtle: 3 };               // phóng sanh: species → creatures released per action
+const RELEASE_COINS = 10;
+const MAX_COINS = 999_999;                                      // merit is kept on the visitor's device and reported on hello
 const startedAt = Date.now();
-let seq = 0;
+let seq = 0, released = 0;                                      // released: creatures set free in the hall since start
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v || 0)));
 const until = (map, ip) => { const u = map.get(ip); if (!u) return 0; if (u <= Date.now()) { map.delete(ip); return 0; } return u; };
@@ -91,7 +94,7 @@ function countSoon(){ clearTimeout(countTimer); countTimer = setTimeout(() => br
 function adminSoon(){ clearTimeout(admTimer); admTimer = setTimeout(() => toAdmins(adminState()), 250); }
 function adminState(){
   const now = Date.now(), active = map => [...map].filter(([, u]) => u > now).map(([ip, u]) => ({ ip, until: u }));
-  return { t: 'adm:state', room, startedAt, viewers: wss.clients.size,
+  return { t: 'adm:state', room, startedAt, viewers: wss.clients.size, released,
     users: [...users.values()].map(u => ({ ...pub(u), ip: u.ip, joinedAt: u.joinedAt, muted: until(mutes, u.ip) })),
     history, mutes: active(mutes), bans: active(bans) };
 }
@@ -102,9 +105,9 @@ function hello(ws, m){
   if (!name) return err(ws, 'name', 'Xin nhập pháp danh.');
   if (hasBlocked(name)) return err(ws, 'name', 'Pháp danh có từ không phù hợp, xin chọn tên khác.');
   if (ws.user) leave(ws);
-  const u = { id: crypto.randomBytes(6).toString('hex'), name, skin: SKINS.has(m.skin) ? m.skin : 'man', coins: 0, joinedAt: Date.now(), ip: ws.ip };
+  const u = { id: crypto.randomBytes(6).toString('hex'), name, skin: SKINS.has(m.skin) ? m.skin : 'man', coins: clamp(m.coins, 0, MAX_COINS), joinedAt: Date.now(), ip: ws.ip };
   users.set(u.id, u); ws.user = u;
-  send(ws, { t: 'welcome', id: u.id, users: [...users.values()].map(pub), history: history.map(pubMsg), room });
+  send(ws, { t: 'welcome', id: u.id, users: [...users.values()].map(pub), history: history.map(pubMsg), room, released });
   broadcast({ t: 'join', u: pub(u) }, ws);
   log(`+ ${name} (${ws.ip}) · ${users.size} người`);
   countSoon(); adminSoon();
@@ -138,8 +141,19 @@ function gift(ws, m){
   const u = ws.user, coins = GIFTS[m.kind]; if (!u || !coins) return;
   if (!take(ws.rl.gift)) return err(ws, 'rate', 'Xin chờ giây lát trước khi dâng tiếp.');
   const text = until(mutes, ws.ip) || room.locked ? '' : mask(clean(m.text, 80));
-  u.coins += coins;
+  u.coins = Math.min(MAX_COINS, u.coins + coins);
   broadcast({ t: 'gift', id: u.id, name: u.name, kind: m.kind, coins, total: u.coins, text });
+  adminSoon();
+}
+
+// phóng sanh (symbolic life release): shares the offering rate limit, adds merit and a hall-wide counter
+function release(ws, m){
+  const u = ws.user, count = Object.hasOwn(RELEASES, m.kind) ? RELEASES[m.kind] : 0; if (!u || !count) return;
+  if (!take(ws.rl.gift)) return err(ws, 'rate', 'Xin chờ giây lát trước khi phóng sanh tiếp.');
+  const text = until(mutes, ws.ip) || room.locked ? '' : mask(clean(m.text, 80));
+  u.coins = Math.min(MAX_COINS, u.coins + RELEASE_COINS); released += count;
+  broadcast({ t: 'release', id: u.id, name: u.name, kind: m.kind, count, coins: RELEASE_COINS, total: u.coins, released, text });
+  audit({ type: 'release', ip: ws.ip, id: u.id, name: u.name, kind: m.kind, count });
   adminSoon();
 }
 
@@ -208,6 +222,7 @@ function onMessage(ws, raw){
     case 'bye': return leave(ws);
     case 'chat': return chat(ws, m);
     case 'gift': return gift(ws, m);
+    case 'release': return release(ws, m);
     case 'auth': return auth(ws, m);
     case 'adm': if (ws.admin) admin(ws, m); return;
   }
@@ -318,7 +333,7 @@ wss.on('connection', ws => {
     adminSoon();
   });
   ws.on('error', () => {});
-  send(ws, { t: 'hi', online: users.size, room });
+  send(ws, { t: 'hi', online: users.size, room, released });
   adminSoon();
 });
 // drop sockets that stopped answering (phone went to sleep, network changed)
