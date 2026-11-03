@@ -1,8 +1,8 @@
-# Fly.io: https://fly.io/docs/reference/configuration/
-# Chat state (who is seated, recent messages, mutes) lives in memory, so run exactly ONE machine:
-#   fly scale count 1
-# Admin page password:
-#   fly secrets set ADMIN_TOKEN=<random, at least 16 characters>
+# fly.toml app configuration file generated for pagoda-32tyma on 2026-11-03T03:12:29Z
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
 app = 'pagoda-32tyma'
 primary_region = 'sin'
 
@@ -10,10 +10,10 @@ primary_region = 'sin'
   dockerfile = 'Dockerfile'
 
 [env]
+  CLIENT_IP_HEADER = 'fly-client-ip'
   HOST = '0.0.0.0'
   PORT = '8080'
   TRUST_PROXY = '1'
-  CLIENT_IP_HEADER = 'fly-client-ip'
 
 [http_service]
   internal_port = 8080
@@ -24,17 +24,18 @@ primary_region = 'sin'
 
   [http_service.concurrency]
     type = 'connections'
-    soft_limit = 800
     hard_limit = 1000
+    soft_limit = 800
 
   [[http_service.checks]]
-    grace_period = '10s'
     interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
     method = 'GET'
     path = '/healthz'
-    timeout = '5s'
 
 [[vm]]
   memory = '256mb'
   cpu_kind = 'shared'
   cpus = 1
+  memory_mb = 256
