@@ -1,0 +1,9 @@
+.git
+libraries
+**/node_modules
+**/.env
+**/.env.*
+**/*.log
+sourcecodes/live
+sourcecodes/docs
+sourcecodes/deploy

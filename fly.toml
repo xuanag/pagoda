@@ -1,0 +1,40 @@
+# Fly.io: https://fly.io/docs/reference/configuration/
+# Chat state (who is seated, recent messages, mutes) lives in memory, so run exactly ONE machine:
+#   fly scale count 1
+# Admin page password:
+#   fly secrets set ADMIN_TOKEN=<random, at least 16 characters>
+app = 'pagoda-32tyma'
+primary_region = 'sin'
+
+[build]
+  dockerfile = 'Dockerfile'
+
+[env]
+  HOST = '0.0.0.0'
+  PORT = '8080'
+  TRUST_PROXY = '1'
+  CLIENT_IP_HEADER = 'fly-client-ip'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = 'connections'
+    soft_limit = 800
+    hard_limit = 1000
+
+  [[http_service.checks]]
+    grace_period = '10s'
+    interval = '30s'
+    method = 'GET'
+    path = '/healthz'
+    timeout = '5s'
+
+[[vm]]
+  memory = '256mb'
+  cpu_kind = 'shared'
+  cpus = 1

@@ -21,6 +21,7 @@ const int = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) && 
 const PORT = int(env.PORT, 8080);
 const HOST = env.HOST || '127.0.0.1';                            // behind a reverse proxy by default
 const TRUST_PROXY = env.TRUST_PROXY === '1';                    // read the client IP from X-Forwarded-For
+const CLIENT_IP_HEADER = String(env.CLIENT_IP_HEADER || '').toLowerCase();   // or from a single header the platform sets (Fly.io: fly-client-ip)
 const ADMIN_TOKEN = env.ADMIN_TOKEN || '';
 const ALLOWED_ORIGINS = new Set(String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().toLowerCase().replace(/\/+$/, '')).filter(Boolean));
 const MAX_CLIENTS = int(env.MAX_CLIENTS, 1000);
@@ -272,6 +273,10 @@ const server = http.createServer((req, res) => {
 
 /* ------------------------------------------------------------- websocket */
 function clientIp(req){
+  if (TRUST_PROXY && CLIENT_IP_HEADER){
+    const h = String(req.headers[CLIENT_IP_HEADER] || '').trim();
+    if (h) return h.slice(0, 64);
+  }
   if (TRUST_PROXY){
     // the right-most entry is the one our own proxy appended; anything to its left is client-supplied
     const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -330,7 +335,7 @@ server.on('error', e => {
 server.listen(PORT, HOST, () => {
   log(`Chánh Điện Online chạy tại http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
   if (!adminEnabled) log(ADMIN_TOKEN ? 'ADMIN_TOKEN quá ngắn (cần ≥ 16 ký tự): trang quản trị bị tắt.' : 'Chưa đặt ADMIN_TOKEN: trang quản trị bị tắt.');
-  if (TRUST_PROXY) log('TRUST_PROXY=1: lấy IP người dùng từ X-Forwarded-For.');
+  if (TRUST_PROXY) log(`TRUST_PROXY=1: lấy IP người dùng từ ${CLIENT_IP_HEADER || 'x-forwarded-for'}.`);
   if (ALLOWED_ORIGINS.size) log(`ALLOWED_ORIGINS: ${[...ALLOWED_ORIGINS].join(', ')}`);
 });
 function shutdown(){

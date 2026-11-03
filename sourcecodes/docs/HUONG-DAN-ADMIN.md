@@ -2,7 +2,7 @@
 
 Tài liệu dành cho người cài đặt và vận hành hệ thống. Hướng dẫn cho người dùng cuối nằm ngay trong trang web (nút **Xem hướng dẫn sử dụng đầy đủ** ở trang đăng nhập, hoặc nút **?** trong chánh điện).
 
-Phát hành lên máy chủ: xem [PHAT-HANH-UBUNTU.md](PHAT-HANH-UBUNTU.md) và [PHAT-HANH-WINDOWS.md](PHAT-HANH-WINDOWS.md).
+Phát hành lên máy chủ: xem [PHAT-HANH-UBUNTU.md](PHAT-HANH-UBUNTU.md), [PHAT-HANH-WINDOWS.md](PHAT-HANH-WINDOWS.md) và [PHAT-HANH-FLYIO.md](PHAT-HANH-FLYIO.md).
 
 ---
 
@@ -43,6 +43,7 @@ Mẫu đầy đủ: `server/.env.example`.
 | `PORT` | `8080` | Cổng máy chủ lắng nghe |
 | `HOST` | `127.0.0.1` | Địa chỉ lắng nghe. Giữ `127.0.0.1` khi có reverse proxy. Chỉ đặt `0.0.0.0` khi cố ý mở thẳng ra mạng |
 | `TRUST_PROXY` | (tắt) | Đặt `1` khi chạy sau Nginx / IIS / Caddy để lấy đúng IP người dùng từ `X-Forwarded-For`. **Không** bật khi máy chủ mở thẳng ra Internet, vì người dùng có thể giả IP |
+| `CLIENT_IP_HEADER` | (trống) | Khi `TRUST_PROXY=1`: đọc IP từ một header riêng của nền tảng thay cho `X-Forwarded-For`. Fly.io: `fly-client-ip` |
 | `ALLOWED_ORIGINS` | (trống) | Danh sách tên miền được mở kết nối trò chuyện, cách nhau bằng dấu phẩy, ví dụ `https://chanhdien.vn,https://www.chanhdien.vn`. Trống thì so với header `Host`. **Bắt buộc đặt khi dùng IIS**, vì IIS đổi header `Host` |
 | `ADMIN_TOKEN` | (trống) | Mã đăng nhập trang quản trị, **tối thiểu 16 ký tự**. Trống hoặc ngắn hơn thì trang quản trị bị tắt |
 | `MAX_CLIENTS` | `1000` | Tổng số kết nối tối đa |
