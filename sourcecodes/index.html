@@ -143,16 +143,16 @@ input{font:inherit}
 .status{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
 
 /* user guide */
-#help{position:fixed;inset:0;z-index:20;background:rgba(6,3,2,.75);display:flex;align-items:center;justify-content:center;padding:16px}
-#help .sheet{width:min(100%,780px);max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#170c07;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
-#help .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#1d0f08;border-bottom:1px solid var(--line)}
-#help h2{margin:0;font-family:var(--display);color:var(--gold);font-size:19px;font-weight:600}
-#help .body{padding:6px 18px 26px;font-size:14px;line-height:1.62}
+#help,#fortune{position:fixed;inset:0;z-index:20;background:rgba(6,3,2,.75);display:flex;align-items:center;justify-content:center;padding:16px}
+#help .sheet,#fortune .sheet{width:min(100%,780px);max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#170c07;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#help .bar,#fortune .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#1d0f08;border-bottom:1px solid var(--line)}
+#help h2,#fortune h2{margin:0;font-family:var(--display);color:var(--gold);font-size:19px;font-weight:600}
+#help .body,#fortune .body{padding:6px 18px 26px;font-size:14px;line-height:1.62}
 #help h3{font-family:var(--display);color:var(--gold);font-size:16px;font-weight:600;margin:22px 0 6px;scroll-margin-top:70px}
-#help p,#help li{color:#e6d6b8}
+#help p,#help li,#fortune p{color:#e6d6b8}
 #help ul,#help ol{padding-left:22px;margin:6px 0}
 #help li{margin:3px 0}
-#help b{color:var(--fg)}
+#help b,#fortune b{color:var(--fg)}
 #help .toc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
 #help .toc a{font-size:12px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 #help .toc a:hover{border-color:var(--gold)}
@@ -160,6 +160,26 @@ input{font:inherit}
 #help table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
 #help td{border-bottom:1px solid rgba(217,164,65,.18);padding:6px 4px;vertical-align:top}
 #help td:first-child{white-space:nowrap;color:var(--gold);padding-right:12px}
+/* rút quẻ */
+#fortune .sheet{width:min(100%,440px)}
+#fortune .body{text-align:center;padding-top:14px}
+#fortune .primary{margin-top:6px}
+#fortune .primary:disabled{opacity:.55;cursor:default}
+.tube{position:relative;width:110px;height:170px;margin:40px auto 10px;transform-origin:50% 92%}
+.tube i{position:absolute;bottom:66px;left:calc(50% - 4px + var(--x));width:8px;height:92px;border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,#c99a4b,#f0d79b 45%,#b4843a);transform:rotate(var(--r));transform-origin:50% 100%;transition:transform .7s cubic-bezier(.2,1.4,.4,1)}
+.tube i.out{transform:translateY(-44px) rotate(0deg);background:linear-gradient(90deg,#d9a441,#fff1c4 45%,#c58f2e);box-shadow:0 0 12px rgba(255,210,120,.8)}
+.tube b{position:absolute;left:18px;right:18px;bottom:0;height:104px;border-radius:9px 9px 16px 16px;background:linear-gradient(90deg,#5e150d,#a3321f 45%,#6b1a10);border:1px solid var(--gold);box-shadow:inset 0 7px 0 rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:30px}
+.tube.shaking{animation:shake .16s ease-in-out infinite alternate}
+@keyframes shake{from{transform:rotate(-9deg) translateX(-4px)}to{transform:rotate(9deg) translateX(4px)}}
+.qhead{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--display);color:var(--muted);font-size:14px}
+.lvl{border-radius:999px;padding:3px 12px;font-family:var(--body);font-size:12px;font-weight:600;background:rgba(217,164,65,.15);border:1px solid var(--line);color:var(--gold)}
+.lvl[data-tier="0"]{background:var(--red);border-color:#d9a441;color:#fff3dc}
+.lvl[data-tier="4"]{background:rgba(255,255,255,.06);color:var(--fg)}
+#qTitle{font-family:var(--display);color:var(--gold);font-size:22px;font-weight:600;margin:8px 0 4px}
+#fortune .poem{font-family:var(--display);font-style:italic;font-size:16px;line-height:1.75;white-space:pre-line;color:var(--fg);margin:8px 0 12px}
+#fortune .qtext{text-align:left;font-size:14px;line-height:1.6;margin:6px 0}
+.qlbl{margin-left:2px}
+@media (max-width:480px){.qlbl{display:none}}
 @media (max-width:600px){#help{padding:0}#help .sheet{border-radius:0;border:0;height:100%;max-height:none}#help .bar{padding-top:calc(12px + var(--sat))}#help .body{padding-bottom:calc(26px + var(--sab))}}
 
 /* phones in landscape: narrow side columns */
@@ -169,7 +189,7 @@ input{font:inherit}
   #gifts{flex:1}
   #chatForm{flex:1}
 }
-@media (prefers-reduced-motion:reduce){#toast,.msg{transition:none;animation:none}}
+@media (prefers-reduced-motion:reduce){#toast,.msg{transition:none;animation:none}.tube.shaking{animation:none}}
 </style>
 </head>
 <body>
@@ -186,6 +206,7 @@ input{font:inherit}
       <div class="grp right">
         <button class="ibtn" id="nextTrack" hidden title="Bài nhạc kế tiếp">♪<span id="nowPlaying"></span> ›</button>
         <button class="ibtn" id="mute" hidden aria-pressed="false" title="Tắt / bật âm thanh">🔊</button>
+        <button class="ibtn" id="queBtn" hidden title="Rút quẻ đầu ngày" aria-label="Rút quẻ" aria-haspopup="dialog">🎋<span class="qlbl">Rút quẻ</span></button>
         <button class="ibtn" id="helpBtn" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng">?</button>
         <button class="ibtn" id="leave" hidden>Rời</button>
       </div>
@@ -242,6 +263,33 @@ input{font:inherit}
     </form>
   </div>
 
+  <!-- rút quẻ -->
+  <div id="fortune" role="dialog" aria-modal="true" aria-labelledby="fortuneTitle" hidden>
+    <div class="sheet">
+      <div class="bar"><h2 id="fortuneTitle">Rút quẻ</h2><button class="ibtn" id="closeFortune" aria-label="Đóng rút quẻ">✕ Đóng</button></div>
+      <div class="body">
+        <div class="tube" id="tube" aria-hidden="true">
+          <i style="--x:-22px;--r:-14deg"></i><i style="--x:-13px;--r:-8deg"></i><i style="--x:-5px;--r:-3deg"></i><i style="--x:3px;--r:2deg"></i>
+          <i style="--x:11px;--r:7deg"></i><i style="--x:19px;--r:12deg"></i><i style="--x:-9px;--r:5deg"></i><b>☸</b>
+        </div>
+        <div id="fStart">
+          <p>Chắp tay, tĩnh tâm, nghĩ về điều bạn muốn hỏi, rồi bấm lắc ống xăm.</p>
+          <button type="button" class="primary" id="shake">Thành tâm lắc ống xăm</button>
+        </div>
+        <div id="fResult" hidden aria-live="polite">
+          <div class="qhead"><span id="qNo"></span><span class="lvl" id="qLevel"></span></div>
+          <h3 id="qTitle"></h3>
+          <p class="poem" id="qPoem"></p>
+          <p class="qtext"><b>Lời giải:</b> <span id="qMeaning"></span></p>
+          <p class="qtext"><b>Lời khuyên:</b> <span id="qAdvice"></span></p>
+          <p class="hint" id="qAgain" hidden>Hôm nay bạn đã rút quẻ này. Mỗi ngày xin một quẻ, mai hãy quay lại.</p>
+          <button type="button" class="primary" id="shareQue">Chia sẻ với đại chúng</button>
+        </div>
+        <p class="hint" style="margin-top:14px">Quẻ chỉ để chiêm nghiệm, nhắc mình sống thiện lành, không phải lời tiên tri. Mỗi ngày một quẻ.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- user guide -->
   <div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
     <div class="sheet">
@@ -249,7 +297,7 @@ input{font:inherit}
       <div class="body">
         <nav class="toc" aria-label="Mục lục">
           <a href="#h-start">Vào chánh điện</a><a href="#h-screen">Màn hình</a><a href="#h-chat">Trò chuyện</a><a href="#h-chant">Tụng kinh</a>
-          <a href="#h-gift">Dâng lễ · Phóng sanh</a><a href="#h-sound">Âm thanh</a><a href="#h-mobile">Điện thoại</a><a href="#h-faq">Sự cố thường gặp</a><a href="#h-privacy">Quyền riêng tư</a>
+          <a href="#h-gift">Dâng lễ · Phóng sanh</a><a href="#h-que">Rút quẻ</a><a href="#h-sound">Âm thanh</a><a href="#h-mobile">Điện thoại</a><a href="#h-faq">Sự cố thường gặp</a><a href="#h-privacy">Quyền riêng tư</a>
         </nav>
 
         <h3 id="h-start">1. Vào chánh điện</h3>
@@ -270,6 +318,7 @@ input{font:inherit}
           <tr><td>Góc trên trái</td><td>Pháp danh của bạn và số người đang trực tuyến (kèm chấm trạng thái kết nối).</td></tr>
           <tr><td>♪ Tên bài ›</td><td>Bài nhạc thiền đang phát. Bấm để chuyển bài.</td></tr>
           <tr><td>🔊 / 🔇</td><td>Tắt hoặc bật toàn bộ âm thanh (nhạc, chuông, mõ).</td></tr>
+          <tr><td>🎋 Rút quẻ</td><td>Lắc ống xăm, rút một quẻ trong ngày (xem mục 6).</td></tr>
           <tr><td>?</td><td>Mở hướng dẫn này.</td></tr>
           <tr><td>Rời</td><td>Rời chánh điện, quay về trang đầu. Hình nhân của bạn đứng dậy và nhường chỗ.</td></tr>
           <tr><td>Tấm lòng thành</td><td>Bảng bên phải: ba người có nhiều điểm dâng lễ nhất trong buổi, và tổng số sinh linh đại chúng đã phóng sanh.</td></tr>
@@ -298,7 +347,16 @@ input{font:inherit}
         <p><b>Phóng sanh:</b> bấm nút <b>Phóng sanh</b> rồi chọn loài: <b>Chim</b> (9 con bay lên khỏi mái chánh điện), <b>Cá</b> (9 con nhảy xuống hồ phía trước) hoặc <b>Rùa</b> (3 con bò ra cửa). Mỗi lần phóng sanh được 10 điểm, kèm một lời nguyện hồi hướng. Số sinh linh cả đại chúng đã phóng sanh hiện ở cuối bảng <b>Tấm lòng thành</b>. Bấm lại nút <b>Phóng sanh</b> hoặc phím Esc để đóng bảng chọn.</p>
         <div class="box"><b>Hoàn toàn miễn phí.</b> Điểm chỉ là biểu tượng tấm lòng, không phải tiền, không có thanh toán. Điểm công đức được <b>lưu trên máy của bạn</b> (cạnh pháp danh ở góc trên), cộng dồn qua các lần vào chánh điện và hiện ở bảng <b>Tấm lòng thành</b>. Xóa dữ liệu trình duyệt hoặc dùng máy khác thì điểm bắt đầu lại từ 0.</div>
 
-        <h3 id="h-sound">6. Âm thanh và giọng đọc</h3>
+        <h3 id="h-que">6. Rút quẻ</h3>
+        <ol>
+          <li>Bấm nút <b>🎋 Rút quẻ</b> ở góc trên. Chắp tay, tĩnh tâm, nghĩ về điều muốn hỏi.</li>
+          <li>Bấm <b>Thành tâm lắc ống xăm</b>. Ống xăm rung, một thẻ xăm nhô lên, rồi hiện quẻ: số quẻ, mức quẻ, bài thơ, lời giải và lời khuyên. Hình nhân của bạn cúi lạy, cuộn thư hiện trên đầu.</li>
+          <li>Muốn đại chúng cùng biết, bấm <b>Chia sẻ với đại chúng</b>: một tin nhắn ngắn ghi số quẻ được gửi vào khung trò chuyện. Không bấm thì quẻ chỉ hiện trên máy bạn.</li>
+        </ol>
+        <p>Có 20 quẻ, chia năm mức: <b>Thượng cát · Trung cát · Tiểu cát · Trung bình · Cần tu tâm</b>. Mỗi ngày rút một quẻ, quẻ được ghi nhớ trên máy. Mở lại trong ngày sẽ thấy lại quẻ đã rút.</p>
+        <div class="box">Quẻ chỉ để chiêm nghiệm, nhắc mình sống thiện lành, <b>không phải lời tiên tri</b>. Đừng dựa vào quẻ để quyết định việc hệ trọng về sức khỏe, tiền bạc hay pháp lý.</div>
+
+        <h3 id="h-sound">7. Âm thanh và giọng đọc</h3>
         <ul>
           <li>Nhạc thiền phát nối tiếp, tự giảm nhỏ khi có giọng đọc. Chuông ngân khoảng 45 giây một lần, mõ gõ đều khi bạn ngồi.</li>
           <li>Lời chào và lời dâng lễ được đọc bằng <b>giọng tiếng Việt có sẵn trong máy</b>. Trang đầu ghi rõ máy bạn đang dùng giọng nào. Nếu máy chưa có giọng tiếng Việt, lời nguyện chỉ hiện chữ. Cách cài giọng:
@@ -311,7 +369,7 @@ input{font:inherit}
           <li>Trình duyệt chỉ cho phát âm thanh sau khi bạn bấm nút, nên nhạc bắt đầu khi bạn bấm <b>Vào chánh điện</b>.</li>
         </ul>
 
-        <h3 id="h-mobile">7. Dùng trên điện thoại</h3>
+        <h3 id="h-mobile">8. Dùng trên điện thoại</h3>
         <ul>
           <li>Nên cầm <b>dọc</b>: chánh điện phủ kín màn hình. Cầm ngang thì chánh điện ở giữa, khung trò chuyện và nút bấm nằm hai bên.</li>
           <li>Khi gõ tin nhắn, thanh dâng lễ và bảng chọn phóng sanh tạm ẩn để nhường chỗ cho bàn phím, gõ xong sẽ hiện lại.</li>
@@ -320,10 +378,10 @@ input{font:inherit}
           <li>Khi khóa màn hình hoặc chuyển ứng dụng, kết nối có thể ngắt. Mở lại trang thì trang tự kết nối lại sau vài giây. Nếu cần, bấm <b>Rời</b> rồi vào lại.</li>
         </ul>
 
-        <h3 id="h-faq">8. Sự cố thường gặp</h3>
+        <h3 id="h-faq">9. Sự cố thường gặp</h3>
         <table>
           <tr><td>Không nghe tiếng</td><td>Kiểm tra nút 🔊 trên màn hình, âm lượng máy và công tắc im lặng (iPhone). Thử bấm <b>Rời</b> rồi <b>Vào chánh điện</b> lại.</td></tr>
-          <tr><td>Giọng đọc ngọng, đọc kiểu tiếng Anh</td><td>Máy chưa có giọng tiếng Việt. Cài theo mục 6.</td></tr>
+          <tr><td>Giọng đọc ngọng, đọc kiểu tiếng Anh</td><td>Máy chưa có giọng tiếng Việt. Cài theo mục 7.</td></tr>
           <tr><td>Chấm xám, không thấy ai trò chuyện</td><td>Mất kết nối máy chủ. Kiểm tra mạng. Trang tự thử kết nối lại.</td></tr>
           <tr><td>Báo "gửi hơi nhanh" / "chế độ chậm"</td><td>Chờ vài giây rồi gửi tiếp.</td></tr>
           <tr><td>Báo "tạm khóa trò chuyện"</td><td>Ban quản trị đang khóa chung, hoặc tài khoản của bạn bị tạm khóa vì vi phạm quy tắc. Khóa tự hết hạn theo thời gian ghi trong thông báo.</td></tr>
@@ -332,9 +390,9 @@ input{font:inherit}
           <tr><td>Màn hình chậm, giật</td><td>Đóng bớt thẻ và ứng dụng khác. Máy cũ nên dùng Chrome hoặc Safari bản mới.</td></tr>
         </table>
 
-        <h3 id="h-privacy">9. Quyền riêng tư</h3>
+        <h3 id="h-privacy">10. Quyền riêng tư</h3>
         <ul>
-          <li>Trang không yêu cầu tài khoản, email hay số điện thoại. Pháp danh và điểm công đức chỉ lưu trên trình duyệt của bạn.</li>
+          <li>Trang không yêu cầu tài khoản, email hay số điện thoại. Pháp danh, điểm công đức và quẻ đã rút chỉ lưu trên trình duyệt của bạn.</li>
           <li>Tin nhắn hiện công khai cho mọi người đang trong chánh điện. Máy chủ giữ một số tin gần nhất để người mới vào xem, và có thể ghi nhật ký để ban quản trị xử lý vi phạm. Địa chỉ IP chỉ ban quản trị thấy được.</li>
           <li>Không chia sẻ thông tin cá nhân, số tài khoản hay mật khẩu trong khung trò chuyện.</li>
         </ul>
@@ -477,7 +535,7 @@ function pickViVoice(){
     const rank = v => (/natural|online|neural/i.test(v.name)?4:0) + (/hoaimy|namminh/i.test(v.name)?2:0) + (/google/i.test(v.name)?1:0);
     viVoice = vs.sort((a,b)=>rank(b)-rank(a))[0] || null;
   } catch(e){ viVoice = null; }
-  $('voiceInfo').textContent = viVoice ? 'Giọng đọc: ' + viVoice.name : 'Máy này chưa có giọng đọc tiếng Việt: lời nguyện chỉ hiện chữ (xem hướng dẫn mục 6).';
+  $('voiceInfo').textContent = viVoice ? 'Giọng đọc: ' + viVoice.name : 'Máy này chưa có giọng đọc tiếng Việt: lời nguyện chỉ hiện chữ (xem hướng dẫn mục 7).';
 }
 if ('speechSynthesis' in window){ pickViVoice(); speechSynthesis.addEventListener('voiceschanged', pickViVoice); }
 else $('voiceInfo').textContent = 'Trình duyệt này không hỗ trợ giọng đọc: lời nguyện chỉ hiện chữ.';
@@ -733,8 +791,8 @@ try { const s=localStorage.getItem('phapdanh'); if(s) input.value=s; } catch(e){
 function setInHall(on){
   gate.hidden = on; $('bottom').hidden = !on; $('meChip').hidden = !on;
   $('brand').hidden = on ? !(SITE.logo || SITE.shortName) : true;
-  for (const id of ['mute','leave','nextTrack']) $(id).hidden = !on;
-  showReleases(false);
+  for (const id of ['mute','leave','nextTrack','queBtn']) $(id).hidden = !on;
+  showReleases(false); if (!on) fortune.hidden = true;
 }
 $('gateForm').addEventListener('submit', e=>{
   e.preventDefault();
@@ -798,7 +856,88 @@ $('helpBtn').addEventListener('click', openHelp);
 $('closeHelp').addEventListener('click', closeHelp);
 help.addEventListener('click', e=>{ if (e.target===help) closeHelp(); });
 help.addEventListener('click', e=>{ const a=e.target.closest('a[href^="#h-"]'); if(!a) return; e.preventDefault(); const t=document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior:'smooth', block:'start' }); });
-addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (!help.hidden) closeHelp(); else if (!$('releases').hidden){ showReleases(false); $('releaseBtn').focus(); } });
+addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (!help.hidden) closeHelp(); else if (!fortune.hidden) closeFortune(); else if (!$('releases').hidden){ showReleases(false); $('releaseBtn').focus(); } });
+
+/* ---- rút quẻ (drawing a fortune stick): one per day, remembered on this device. For reflection, not prediction. ---- */
+const QUE_TIERS = ['Thượng cát','Trung cát','Tiểu cát','Trung bình','Cần tu tâm'];
+// [tier, title, four-line lục bát verse, meaning, advice]
+const QUE = [
+  [0,'Trăng rằm soi sáng',['Trăng rằm soi khắp non sông','Mây tan gió lặng, tấm lòng thảnh thơi','Việc lành gieo khắp mọi nơi','Phước lành tự đến, đẹp đời an vui.'],'Mọi việc hanh thông. Tâm an thì cảnh cũng an.','Giữ lòng biết ơn và tiếp tục làm việc thiện.'],
+  [0,'Sen nở giữa hồ',['Bùn sâu sen vẫn ngát hương','Gian nan qua hết, con đường mở ra','Ai gieo hạt giống hiền hòa','Mùa sau gặt được trái hoa ngọt lành.'],'Khó khăn sắp qua, việc đang làm sẽ có kết quả tốt.','Kiên nhẫn, giữ tâm trong sạch giữa hoàn cảnh khó.'],
+  [1,'Thuyền về bến',['Thuyền con vượt sóng đường xa','Chèo đều tay lái ắt là tới nơi','Chớ nên vội vã từng hồi','Thong dong một bước, đất trời rộng thênh.'],'Việc cần thời gian, đi đều tay thì sẽ đến.','Đừng nóng vội, làm từng bước chắc chắn.'],
+  [1,'Mưa xuân',['Mưa xuân thấm đất nhẹ nhàng','Cây khô nảy lộc, ruộng vàng lúa non','Lời hay ý đẹp vuông tròn','Gia đình hòa thuận, cháu con sum vầy.'],'Gia đạo yên vui, các mối quan hệ êm ấm.','Nói lời ái ngữ, dành thời gian cho người thân.'],
+  [2,'Gió thu',['Gió thu lay nhẹ cành mềm','Lá vàng rơi xuống, bên thềm lặng im','Buông đi những chuyện đắm chìm','Lòng nhẹ như lá, đi tìm bình an.'],'Có điều phiền muộn cần buông bỏ.','Tha thứ, đừng giữ oán giận trong lòng.'],
+  [3,'Mây che trăng',['Mây che trăng khuất đôi phần','Gió về mây tán, trăng ngần sáng trong','Việc chưa như ý chớ mong','Giữ lòng kiên nhẫn, ắt xong việc mình.'],'Việc tạm thời trắc trở, chưa phải lúc.','Chờ thời, chuẩn bị kỹ, đừng ép mọi chuyện theo ý mình.'],
+  [4,'Đèn trước gió',['Ngọn đèn trước gió chập chờn','Che tay giữ lửa, giận hờn bỏ qua','Tâm an cảnh sẽ an hòa','Họa nhỏ hóa giải, nhà nhà bình yên.'],'Có điều bất an, dễ vì nóng giận mà sinh chuyện.','Giữ bình tĩnh, tránh tranh cãi. Khi lòng bất an, hãy niệm Phật và hít thở chậm.'],
+  [0,'Chuông chùa buổi sớm',['Chuông chùa vọng sớm tinh sương','Gọi người tỉnh mộng, con đường sáng ra','Một lòng hướng thiện chẳng xa','Phúc duyên đầy đủ, cửa nhà an khang.'],'Thời điểm tốt để bắt đầu việc mới.','Khởi sự với tâm trong sáng, giữ chữ tín.'],
+  [1,'Cây đa đầu làng',['Cây đa rễ bám đất sâu','Gió mưa mấy độ, trước sau vững vàng','Người hiền giữ đạo đàng hoàng','Đi đâu cũng được xóm làng mến thương.'],'Nền tảng vững, công việc ổn định lâu dài.','Giữ đạo đức, sống tử tế với mọi người.'],
+  [2,'Suối nhỏ qua ghềnh',['Suối con len lỏi qua ghềnh','Đá ngăn chẳng ngại, lênh đênh xuôi dòng','Mềm mà thắng cứng, ai không','Nhu hòa một chút, thành công đến gần.'],'Gặp trở ngại, nên mềm mỏng thay vì cứng rắn.','Nhường nhịn, tìm cách khéo léo để gỡ việc.'],
+  [0,'Mai vàng đón xuân',['Mai vàng khoe sắc đầu xuân','Nhà nhà đón phúc, xa gần chúc nhau','Lòng thành dâng trọn trước sau','Cầu gì được nấy, nguyện cầu như tâm.'],'Điều mong cầu chính đáng sẽ thành.','Được rồi, nhớ chia sẻ phước lành với người khác.'],
+  [3,'Con đò chờ khách',['Con đò chờ khách bến sông','Khách chưa tới bến, đò không vội chèo','Đời người lắm lúc gieo neo','Chờ khi nước thuận, căng lèo ra khơi.'],'Chưa đến thời, nên chờ đợi và quan sát.','Chưa nên quyết định việc lớn lúc này.'],
+  [1,'Chén cơm chay',['Chén cơm chay đạm bạc thôi','Ăn trong tỉnh thức, thảnh thơi tấm lòng','Bớt tham thì bớt long đong','Đủ thì là phúc, chẳng mong thêm gì.'],'Sức khỏe và tài lộc vừa đủ. Biết đủ thì an.','Chú ý ăn uống, sống giản dị.'],
+  [2,'Lá rụng về cội',['Lá xanh rồi cũng úa vàng','Rụng về cội cũ, nhẹ nhàng nuôi cây','Nhớ ơn cha mẹ hôm nay','Hiếu là gốc phúc, đong đầy về sau.'],'Nên quan tâm đến cha mẹ, ông bà.','Thăm hỏi, báo hiếu. Phước đến từ hiếu hạnh.'],
+  [4,'Gương mờ bụi phủ',['Gương kia bụi phủ mờ rồi','Lau đi mới thấy bóng người trong gương','Lỗi mình chớ để vấn vương','Biết sai sửa đổi, con đường sáng trong.'],'Có điều chưa đúng trong cách nghĩ hay cách làm.','Tự xét lại mình, nhận lỗi và sửa đổi.'],
+  [0,'Bồ đề xanh lá',['Bồ đề tỏa mát bóng xanh','Dưới cây an tọa, tâm lành sáng soi','Trí tuệ mở rộng lối đời','Học gì cũng giỏi, nói lời ai nghe.'],'Thuận lợi cho học hành, thi cử và việc cần trí tuệ.','Chăm chỉ, khiêm tốn học hỏi.'],
+  [1,'Nắng sau mưa',['Mưa dầm rồi cũng tạnh thôi','Nắng lên rực rỡ, bầu trời trong xanh','Ốm đau rồi sẽ an lành','Giữ tâm thanh thản, bệnh nhanh khỏi dần.'],'Bệnh tật, phiền não rồi sẽ qua.','Nghỉ ngơi, giữ tinh thần lạc quan, nghe lời thầy thuốc.'],
+  [2,'Hạt giống chờ mưa',['Hạt gieo đất mới chưa lên','Sớm hôm vun tưới, vững bền đợi mong','Đến mùa lúa trổ đầy đồng','Công người chăm chỉ, trả công ngọt ngào.'],'Kết quả chưa thấy nhưng đang hình thành.','Tiếp tục bền bỉ, đừng bỏ cuộc giữa chừng.'],
+  [3,'Ngã ba đường',['Ngã ba đường rẽ đôi bên','Dừng chân suy xét, chớ quên hỏi người','Bạn hiền chỉ lối đôi lời','Chọn đường ngay thẳng, cuộc đời bình an.'],'Đang phân vân trước một lựa chọn.','Hỏi ý người có kinh nghiệm, chọn điều ngay thẳng dù khó hơn.'],
+  [0,'Chim về tổ cũ',['Chiều về chim lại tìm nơi','Tổ xưa ấm áp, bầu trời bình yên','Người xa sẽ gặp người hiền','Đoàn viên sum họp, phước duyên tròn đầy.'],'Người đi xa sẽ về, có tin vui về gia đình, tình duyên.','Trân quý người đang ở bên cạnh mình.'],
+];
+const QUE_KEY = 'que';
+const today = () => new Date().toLocaleDateString('sv');   // YYYY-MM-DD in local time
+function savedQue(){ try { const q = JSON.parse(localStorage.getItem(QUE_KEY)); return q && q.day===today() && QUE[q.n-1] ? q : null; } catch(e){ return null; } }
+function storeQue(q){ try { localStorage.setItem(QUE_KEY, JSON.stringify(q)); } catch(e){} }
+const fortune=$('fortune'), tube=$('tube'); let fortuneReturn=null, queTimer=null;
+function openFortune(){
+  fortuneReturn=document.activeElement; fortune.hidden=false;
+  const q=savedQue();
+  if (q) showQue(q, true);
+  else { clearTimeout(queTimer); for (const i of tube.children) i.classList.remove('out', 'shaking'); tube.classList.remove('shaking'); $('fStart').hidden=false; $('fResult').hidden=true; $('shake').disabled=false; }
+  (q ? $('closeFortune') : $('shake')).focus();
+}
+function closeFortune(){ fortune.hidden=true; if (fortuneReturn && fortuneReturn.focus) fortuneReturn.focus(); }
+function showQue(q, again){
+  const [tier, title, poem, meaning, advice] = QUE[q.n-1];
+  tube.children[3].classList.add('out');
+  $('fStart').hidden=true; $('fResult').hidden=false;
+  $('qNo').textContent=`Quẻ số ${q.n}`; $('qLevel').textContent=QUE_TIERS[tier]; $('qLevel').dataset.tier=tier;
+  $('qTitle').textContent=title; $('qPoem').textContent=poem.join('\n');
+  $('qMeaning').textContent=meaning; $('qAdvice').textContent=advice;
+  $('qAgain').hidden=!again;
+  $('shareQue').disabled=!!q.shared; $('shareQue').textContent = q.shared ? 'Đã chia sẻ với đại chúng' : 'Chia sẻ với đại chúng';
+}
+// sticks knocking inside a bamboo tube
+function rattle(){
+  if(!AC||muted) return; const t0=AC.currentTime;
+  for (let i=0;i<14;i++){ const t=t0+i*.1+Math.random()*.04, o=AC.createOscillator(), g=AC.createGain();
+    o.type='triangle'; o.frequency.setValueAtTime(1300+Math.random()*900,t); g.gain.setValueAtTime(.07,t); g.gain.exponentialRampToValueAtTime(.001,t+.05);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+.06); }
+}
+$('queBtn').addEventListener('click', openFortune);
+$('closeFortune').addEventListener('click', closeFortune);
+fortune.addEventListener('click', e=>{ if (e.target===fortune) closeFortune(); });
+$('shake').addEventListener('click', e=>{
+  e.currentTarget.disabled=true; tube.classList.add('shaking'); rattle();
+  queTimer = setTimeout(()=>{
+    tube.classList.remove('shaking');
+    const q = { day:today(), n: 1 + crypto.getRandomValues(new Uint32Array(1))[0] % QUE.length };
+    storeQue(q); showQue(q, false); bell();
+    const [tier, title, poem] = QUE[q.n-1];
+    ttsSpeak(`Quẻ số ${q.n}, ${QUE_TIERS[tier]}. ${poem.join('. ')}`);
+    if (me){
+      feedAdd({ name:me.name, text:`rút được quẻ số ${q.n} · ${QUE_TIERS[tier]}: "${title}"`, cls:'me' });
+      me.bow=1; me.glow=1;
+      if (me.seat) fx.push({ kind:'scroll', x:me.x, y:me.y-120*me.seat.scale, t:0, life:2.8, scale:me.seat.scale*1.2 });
+    }
+  }, 1600);
+});
+$('shareQue').addEventListener('click', ()=>{
+  const q=savedQue(); if (!q || q.shared || !me) return;
+  const [tier, title] = QUE[q.n-1], text = `🎋 rút được quẻ số ${q.n} · ${QUE_TIERS[tier]}: "${title}"`;
+  if (net.online && net.id){ if (!netSend({ t:'chat', text })) return; }
+  else feedAdd({ name:me.name, text, cls:'me' });
+  q.shared=true; storeQue(q); showQue(q, false);
+});
 
 /* ---- phones: keep the controls above the on-screen keyboard ---- */
 const vv = window.visualViewport;

@@ -10,7 +10,7 @@ Phát hành lên máy chủ: xem [PHAT-HANH-UBUNTU.md](PHAT-HANH-UBUNTU.md), [PH
 
 | Thành phần | Thư mục | Chạy ở đâu | Dùng để |
 |---|---|---|---|
-| Trang web công khai | `index.html`, `assets/` | Máy chủ (qua `server/`) | Người dùng vào an tọa, tụng kinh, dâng lễ, phóng sanh, trò chuyện |
+| Trang web công khai | `index.html`, `assets/` | Máy chủ (qua `server/`) | Người dùng vào an tọa, tụng kinh, dâng lễ, phóng sanh, rút quẻ, trò chuyện |
 | Máy chủ web + trò chuyện | `server/` | Máy chủ Ubuntu / Windows | Phục vụ trang web, trò chuyện thời gian thực, kiểm duyệt |
 | Trang quản trị | `admin.html` | Máy chủ (qua `server/`) | Xóa tin, khóa / chặn người vi phạm, thông báo, chế độ chậm |
 | Bộ công cụ phát LIVE | `live/` | **Máy tính phát livestream**, không phải máy chủ | Overlay 9:16 cho TikTok LIVE / OBS, chỉ mở trên `127.0.0.1` |
@@ -64,6 +64,7 @@ Sau khi đổi biến môi trường phải **khởi động lại dịch vụ**
 - Mỗi người gửi liên tiếp được 5 tin, sau đó khoảng 2,5 giây một tin. Không được gửi lại đúng tin vừa gửi trong 15 giây.
 - Dâng lễ và phóng sanh dùng chung giới hạn: tối đa 3 lần liên tiếp, sau đó khoảng 3 giây một lần.
 - Điểm công đức lưu trên trình duyệt của người dùng (`localStorage`, khóa `congduc`) và được báo lên máy chủ khi vào chánh điện, tối đa 999.999 điểm. Vì điểm do máy người dùng tự báo nên có thể bị chỉnh tay: bảng **Tấm lòng thành** chỉ mang tính tượng trưng, đừng dùng để xét thưởng.
+- Rút quẻ chạy hoàn toàn trên trình duyệt (20 quẻ trong `index.html`, mỗi ngày một quẻ, lưu ở `localStorage` khóa `que`), máy chủ không tham gia. Khi người dùng bấm **Chia sẻ với đại chúng**, quẻ được gửi như một tin nhắn trò chuyện bình thường nên vẫn qua lọc từ cấm, giới hạn tốc độ, chế độ chậm và khóa chat.
 - Phóng sanh (chim 9 con, cá 9 con, rùa 3 con, mỗi lần 10 điểm) cộng vào tổng số sinh linh của chánh điện, hiện trên trang người dùng và ở đầu trang quản trị. Tổng này nằm trong bộ nhớ, khởi động lại máy chủ thì đếm lại từ 0. Nếu bật `CHAT_LOG`, mỗi lần phóng sanh được ghi một dòng `type: "release"`.
 - Một kết nối gửi quá nhiều gói tin sẽ bị ngắt.
 - Nhập sai mã quản trị 5 lần thì IP đó bị khóa đăng nhập 15 phút.

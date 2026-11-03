@@ -1,6 +1,6 @@
 # Chánh Điện Online
 
-Chánh điện online 2.5D. Người dùng nhập pháp danh, chọn y phục, bước vào chánh điện, ngồi xuống bồ đoàn, nghe nhạc thiền, tụng kinh, dâng lễ và phóng sanh tượng trưng và **trò chuyện thời gian thực** với những người đang cùng an tọa. Giao diện tối ưu cho điện thoại. Kèm bộ công cụ phát TikTok LIVE.
+Chánh điện online 2.5D. Người dùng nhập pháp danh, chọn y phục, bước vào chánh điện, ngồi xuống bồ đoàn, nghe nhạc thiền, tụng kinh, dâng lễ và phóng sanh tượng trưng, rút quẻ đầu ngày và **trò chuyện thời gian thực** với những người đang cùng an tọa. Giao diện tối ưu cho điện thoại. Kèm bộ công cụ phát TikTok LIVE.
 
 Không gắn thương hiệu: tên, logo, chân trang và banner đặt trong `assets/site-config.js`.
 
