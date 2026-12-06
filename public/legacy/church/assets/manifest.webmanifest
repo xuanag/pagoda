@@ -1,0 +1,15 @@
+{
+  "name": "Thánh Đường Online",
+  "short_name": "Thánh Đường",
+  "description": "Thánh đường online: cầu nguyện, đọc Lời Chúa, lần hạt Mân Côi và hiệp thông cùng cộng đoàn.",
+  "lang": "vi",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0a10",
+  "theme_color": "#0b0a10",
+  "icons": [
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

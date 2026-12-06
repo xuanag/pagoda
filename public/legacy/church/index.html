@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Thánh đường online: nhập tên thánh, vào thánh đường cầu nguyện, đọc Lời Chúa, lần hạt Mân Côi và hiệp thông cùng cộng đoàn.">
+<meta name="theme-color" content="#0b0a10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Thánh Đường Online">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="assets/manifest.webmanifest">
+<title>Thánh Đường Online</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<script src="assets/site-config.js"></script>
+<style>
+/* Layout: the 9:16 church is drawn on a canvas (#stage); all controls live in #ui on top of it.
+   Desktop / tablet: church letterboxed in the middle, #ui is the same box as the church.
+   Phone portrait: church covers the screen (sides cropped a little), #ui is the whole screen and follows the on-screen keyboard.
+   Phone landscape: church in the middle, #ui is the whole screen. Dark by design (evening church lit by candles). */
+:root{
+  --bg:#0b0a10; --fg:#f1ead8; --muted:#ada0bb; --gold:#e0b65a; --red:#8a2234;
+  --panel:rgba(18,14,26,.84); --line:rgba(224,182,90,.38);
+  --display:"Noto Serif",Georgia,"Times New Roman",serif;
+  --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+input{font:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#wrap{position:fixed;inset:0;overflow:hidden}
+.frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:100%;aspect-ratio:9/16;max-width:100%}
+#stage{overflow:hidden;background:#000;box-shadow:0 0 80px rgba(0,0,0,.8)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#ui{z-index:5;display:flex;flex-direction:column;pointer-events:none}
+@media (max-aspect-ratio:9/16){
+  #stage{height:auto;max-width:none;width:min(calc(100vh*9/16),125vw)}
+  @supports (height:100dvh){#stage{width:min(calc(100dvh*9/16),125vw)}}
+  #ui{left:0;top:var(--vvTop,0px);transform:none;width:100%;height:var(--vvH,100%);max-width:none;aspect-ratio:auto}
+}
+@media (orientation:landscape) and (max-height:540px){
+  #ui{left:0;top:0;transform:none;width:100%;height:100%;max-width:none;aspect-ratio:auto}
+}
+
+/* top bar */
+#top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:calc(8px + var(--sat)) calc(10px + var(--sar)) 6px calc(10px + var(--sal))}
+#top .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0;pointer-events:auto}
+#top .grp.right{justify-content:flex-end;flex-wrap:nowrap;flex:none}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:inline-flex;gap:6px;align-items:center;min-width:0;max-width:100%}
+.chip b{font-family:var(--display);font-weight:600;color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:600;color:var(--gold);font-size:13px}
+.brand img{width:26px;height:26px;border-radius:7px}
+#meChip b{min-width:0}
+#meCoins{flex:none;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#6f6878;flex:none}
+.dot.online{background:#46d36b;box-shadow:0 0 8px #46d36b}
+.dot.connecting{background:#e2b04f}
+.n{font-variant-numeric:tabular-nums}
+.ibtn{min-width:36px;height:36px;padding:0 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap}
+.ibtn:hover{border-color:var(--gold)}
+#nowPlaying{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){#nowPlaying{display:none}}
+
+/* tools row under the top bar: Lời Chúa, lần hạt */
+#tools{display:flex;justify-content:flex-end;gap:6px;padding:0 calc(10px + var(--sar)) 6px calc(10px + var(--sal));pointer-events:none}
+.tbtn{pointer-events:auto;height:32px;padding:0 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--gold);font-family:var(--display);font-weight:600;font-size:13px;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.tbtn:hover{border-color:var(--gold)}
+
+/* middle: spiritual bouquet board (right) + chat feed (left) */
+.mid{position:relative;flex:1;min-height:0}
+#board{position:absolute;right:calc(10px + var(--sar));top:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;min-width:140px;max-width:46%;font-size:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto}
+#board h3{margin:0 0 4px;font-family:var(--display);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600}
+#board ol{margin:0;padding-left:18px;display:grid;gap:2px}
+#board li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#board li span{float:right;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:8px}
+#board p{margin:5px 0 0;padding-top:4px;border-top:1px solid rgba(224,182,90,.2);color:var(--muted);font-size:11px;white-space:nowrap}
+#board p b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+#board ol:empty{display:none}
+#board ol:empty+p{margin:0;padding:0;border:0}
+#feed{position:absolute;left:calc(10px + var(--sal));bottom:4px;width:min(66%,340px);max-height:min(36%,260px);overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:5px;padding-top:24px;pointer-events:auto;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 24px);mask-image:linear-gradient(to bottom,transparent,#000 24px)}
+#feed::-webkit-scrollbar{display:none}
+#feed>:first-child{margin-top:auto}
+.msg{background:rgba(0,0,0,.5);border-radius:10px;padding:5px 9px;font-size:13px;line-height:1.38;max-width:100%;overflow-wrap:anywhere;animation:in .3s ease-out}
+.msg b{color:var(--gold);font-weight:600}
+.msg.me{border-left:2px solid var(--gold)}
+.msg.gift{background:rgba(110,30,48,.62);border:1px solid rgba(224,182,90,.5)}
+.msg.sys{background:rgba(40,28,70,.92);border:1px solid var(--gold)}
+.msg.note{background:rgba(0,0,0,.35);color:var(--muted);font-style:italic;font-size:12px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+
+/* bottom bar: offerings + chat box */
+#bottom{position:relative;display:flex;flex-direction:column;gap:7px;padding:6px calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));pointer-events:auto;
+  background:linear-gradient(to top,rgba(11,10,16,.9),rgba(11,10,16,.55) 70%,rgba(11,10,16,0))}
+#gifts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#gifts::-webkit-scrollbar{display:none}
+.gbtn{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 12px;border-radius:12px;min-width:76px;background:var(--panel);border:1px solid var(--line)}
+.gbtn b{font-family:var(--display);color:var(--gold);font-size:13px;font-weight:600;white-space:nowrap}
+.gbtn small{color:var(--muted);font-size:10px}
+.gbtn:hover{border-color:var(--gold)}
+.gbtn[aria-expanded="true"]{border-color:var(--gold);background:rgba(110,30,48,.85)}
+/* cầu nguyện cho…: intention picker floats just above the bottom bar */
+#intents{position:absolute;bottom:100%;left:calc(10px + var(--sal));width:min(calc(100% - 20px - var(--sal) - var(--sar)),340px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  padding:6px;margin-bottom:2px;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:in .2s ease-out}
+#intents .gbtn{min-width:0;padding:5px 2px}
+/* narrow phones: the five offerings share one row instead of scrolling */
+@media (max-width:480px){#gifts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.gbtn{min-width:0;padding:5px 1px}#gifts .gbtn b{font-size:11px;white-space:normal;text-align:center;line-height:1.2}}
+#chatForm{display:flex;gap:6px}
+#chatInput{flex:1;min-width:0;font-size:16px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.55);color:var(--fg)}
+#chatInput::placeholder{color:#857c90}
+#chatInput:disabled{opacity:.6}
+#send{flex:none;border-radius:999px;padding:0 16px;background:var(--red);border:1px solid #b8475c;color:#fff3e6;font-weight:600}
+@media (pointer:coarse){#ui.typing #gifts,#ui.typing #intents,#ui.typing #board{display:none}}
+
+#toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 15px;font-family:var(--display);color:var(--gold);font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;width:max-content;max-width:88%;text-align:center}
+#toast.show{opacity:1}
+
+/* sign-in page */
+#gate{position:fixed;inset:0;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;
+  padding:calc(16px + var(--sat)) calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal));
+  background:radial-gradient(ellipse at 50% 30%,rgba(224,182,90,.14),rgba(11,10,16,.82) 62%)}
+#gateForm{margin:auto;width:min(100%,400px);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.gateHead{display:flex;align-items:center;gap:12px}
+.gateHead img{width:48px;height:48px;border-radius:12px;flex:none}
+#gate h1{font-family:var(--display);font-weight:600;font-size:24px;line-height:1.2;margin:0;color:var(--gold);text-wrap:balance}
+#gate p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#nameInput{font-size:16px;padding:12px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--fg);width:100%}
+#nameInput::placeholder{color:#756d80}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--red);border-color:#b8475c;color:#fff3e6}
+.primary{background:var(--red);border:1px solid #b8475c;color:#fff3e6;border-radius:999px;padding:12px 20px;font-size:15px;font-weight:600;width:100%}
+.hint{font-size:12px;color:var(--muted)}
+.steps{margin:0;padding:10px 12px 10px 30px;background:rgba(0,0,0,.28);border:1px solid rgba(224,182,90,.2);border-radius:10px;font-size:13px;line-height:1.5;display:grid;gap:4px}
+.steps b{color:var(--fg)}
+.linkbtn{background:none;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--gold);font-weight:600}
+.linkbtn:hover{border-color:var(--gold)}
+.status{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+
+/* dialogs */
+.dlg{position:fixed;inset:0;z-index:20;background:rgba(5,4,8,.75);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg .sheet{width:min(100%,780px);max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#14111c;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.dlg .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#1a1624;border-bottom:1px solid var(--line)}
+.dlg h2{margin:0;font-family:var(--display);color:var(--gold);font-size:19px;font-weight:600}
+.dlg .body{padding:6px 18px 26px;font-size:14px;line-height:1.62}
+.dlg p{color:#e4dcea}
+.dlg b{color:var(--fg)}
+.dlg .primary{margin-top:6px}
+.dlg .primary:disabled{opacity:.55;cursor:default}
+#help h3{font-family:var(--display);color:var(--gold);font-size:16px;font-weight:600;margin:22px 0 6px;scroll-margin-top:70px}
+#help li{color:#e4dcea}
+#help ul,#help ol{padding-left:22px;margin:6px 0}
+#help li{margin:3px 0}
+#help .toc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
+#help .toc a{font-size:12px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+#help .toc a:hover{border-color:var(--gold)}
+#help .box{background:rgba(224,182,90,.08);border:1px solid rgba(224,182,90,.3);border-radius:10px;padding:8px 12px;margin:8px 0}
+#help table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+#help td{border-bottom:1px solid rgba(224,182,90,.18);padding:6px 4px;vertical-align:top}
+#help td:first-child{white-space:nowrap;color:var(--gold);padding-right:12px}
+@media (max-width:600px){#help{padding:0}#help .sheet{border-radius:0;border:0;height:100%;max-height:none}#help .bar{padding-top:calc(12px + var(--sat))}#help .body{padding-bottom:calc(26px + var(--sab))}}
+@media (max-width:480px){.dlg{padding:10px}.dlg .body{padding-left:14px;padding-right:14px}}
+
+/* Lời Chúa hôm nay: an open Bible whose pages turn, then the verse */
+#word .sheet,#rosary .sheet{width:min(100%,460px)}
+#word .body,#rosary .body{text-align:center;padding-top:14px}
+.book{position:relative;width:170px;height:112px;margin:34px auto 14px;perspective:700px}
+.book .pg{position:absolute;top:0;width:50%;height:100%;background:linear-gradient(90deg,#efe4cc,#fbf5e6);border:1px solid #c9b48a;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.book .pg.l{left:0;border-radius:8px 2px 2px 8px;background:linear-gradient(90deg,#fbf5e6,#e8dbbf)}
+.book .pg.r{right:0;border-radius:2px 8px 8px 2px}
+.book .pg::before{content:"";position:absolute;inset:16px 12px;background:repeating-linear-gradient(to bottom,rgba(90,70,40,.32) 0 2px,transparent 2px 9px)}
+.book .leaf{position:absolute;left:50%;top:0;width:50%;height:100%;background:linear-gradient(90deg,#f6eedb,#fffaf0);border:1px solid #c9b48a;border-radius:2px 8px 8px 2px;transform-origin:0 50%;opacity:0}
+.book .rib{position:absolute;left:calc(50% + 8px);top:100%;width:7px;height:26px;background:#9c1f32;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+.book.turning .leaf{opacity:1;animation:turn .45s ease-in-out infinite}
+.book.turning .leaf:nth-of-type(2){animation-delay:.15s}
+@keyframes turn{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+.book.glow{filter:drop-shadow(0 0 18px rgba(255,214,130,.65))}
+.vhead{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--display);color:var(--muted);font-size:14px}
+.lvl{border-radius:999px;padding:3px 12px;font-family:var(--body);font-size:12px;font-weight:600;background:rgba(224,182,90,.15);border:1px solid var(--line);color:var(--gold)}
+#vText{font-family:var(--display);font-style:italic;font-size:18px;line-height:1.7;color:var(--fg);margin:12px 0 4px;text-wrap:pretty}
+#vRef{font-family:var(--display);color:var(--gold);font-weight:600;margin:0 0 12px}
+.qbox{text-align:left;background:rgba(224,182,90,.08);border:1px solid rgba(224,182,90,.3);border-radius:10px;padding:8px 12px;margin:0 0 10px}
+.qbox p{margin:3px 0;font-size:14px;line-height:1.55}
+@media (max-width:600px),(max-height:800px){#word.done .book{display:none}}
+
+/* lần hạt Mân Côi */
+.rset{font-family:var(--display);color:var(--muted);font-size:14px;margin:0}
+#rMystery{font-family:var(--display);color:var(--gold);font-size:18px;font-weight:600;margin:6px 0 10px;text-wrap:balance}
+.beads{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:6px auto 12px;max-width:340px}
+.beads span{width:16px;height:16px;border-radius:50%;background:#3a3046;border:1px solid #6a5a7c;transition:background .3s,box-shadow .3s}
+.beads span.big{width:22px;height:22px}
+.beads span.cross{width:auto;height:auto;border:0;background:none;color:var(--gold);font-size:20px;line-height:1}
+.beads span.done{background:radial-gradient(circle at 35% 35%,#ffe9b0,#c99a3e);border-color:#e0b65a}
+.beads span.cur{background:radial-gradient(circle at 35% 35%,#fff,#ffd27a);box-shadow:0 0 12px #ffd27a;border-color:#fff}
+.decades{display:flex;justify-content:center;gap:6px;margin:0 0 10px}
+.decades i{width:30px;height:5px;border-radius:3px;background:#3a3046}
+.decades i.done{background:var(--gold)}
+.decades i.cur{background:#ffd27a;box-shadow:0 0 8px #ffd27a}
+#rName{font-family:var(--display);font-weight:600;color:var(--fg);font-size:15px;margin:0 0 4px}
+#rText{text-align:left;font-size:14px;line-height:1.65;background:rgba(0,0,0,.25);border:1px solid rgba(224,182,90,.2);border-radius:10px;padding:9px 12px;margin:0 0 6px;color:#ece4f2}
+
+/* phones in landscape: narrow side columns */
+@media (orientation:landscape) and (max-height:540px){
+  #feed{width:min(32%,320px);max-height:70%}
+  #bottom{flex-direction:row;align-items:center}
+  #gifts{flex:1}
+  #chatForm{flex:1}
+}
+@media (prefers-reduced-motion:reduce){#toast,.msg{transition:none;animation:none}.book.turning .leaf{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="wrap">
+  <div id="stage" class="frame"><canvas id="c"></canvas></div>
+  <div id="ui" class="frame">
+    <div id="top">
+      <div class="grp">
+        <span class="brand" id="brand" hidden><img id="brandLogo" alt=""><span id="brandName"></span></span>
+        <span class="chip" id="meChip" hidden title="Điểm bó hoa thiêng lưu trên máy này"><b id="meName"></b><span class="n" id="meCoins"></span></span>
+        <span class="chip" id="countChip" title="Trạng thái kết nối"><span class="dot" id="netDot"></span><span class="n" id="count">0</span><span id="countLbl">giáo dân</span></span>
+      </div>
+      <div class="grp right">
+        <button class="ibtn" id="nextTrack" hidden title="Bản nhạc kế tiếp">♪<span id="nowPlaying"></span> ›</button>
+        <button class="ibtn" id="mute" hidden aria-pressed="false" title="Tắt / bật âm thanh">🔊</button>
+        <button class="ibtn" id="helpBtn" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng">?</button>
+        <button class="ibtn" id="leave" hidden>Rời</button>
+      </div>
+    </div>
+    <div id="tools" hidden>
+      <button class="tbtn" id="wordBtn" aria-haspopup="dialog">📖 Lời Chúa</button>
+      <button class="tbtn" id="rosaryBtn" aria-haspopup="dialog">📿 Lần hạt</button>
+    </div>
+    <div class="mid">
+      <div id="board" hidden><h3>Bó hoa thiêng</h3><ol id="boardList"></ol><p id="prayCount" hidden>Đã dâng <b id="prayN">0</b> lời cầu nguyện</p></div>
+      <div id="feed" role="log" aria-live="polite" aria-label="Khung trò chuyện"></div>
+    </div>
+    <div id="bottom" hidden>
+      <div id="gifts" aria-label="Dâng lễ tượng trưng">
+        <button class="gbtn" data-kind="rose"><b>Hoa hồng</b><small>1 điểm</small></button>
+        <button class="gbtn" data-kind="candle"><b>Thắp nến</b><small>5 điểm</small></button>
+        <button class="gbtn" data-kind="bouquet"><b>Bó hoa</b><small>20 điểm</small></button>
+        <button class="gbtn" data-kind="bell"><b>Đổ chuông</b><small>99 điểm</small></button>
+        <button class="gbtn" data-kind="pray" id="prayBtn" aria-expanded="false" aria-controls="intents"><b>Cầu nguyện cho…</b><small>10 điểm</small></button>
+      </div>
+      <div id="intents" role="group" aria-label="Chọn ý cầu nguyện" hidden>
+        <button class="gbtn" data-kind="souls"><b>🕯️ Các linh hồn</b><small>ánh nến</small></button>
+        <button class="gbtn" data-kind="peace"><b>🕊️ Hòa bình</b><small>bồ câu</small></button>
+        <button class="gbtn" data-kind="family"><b>🏠 Gia đình</b><small>ánh sao</small></button>
+      </div>
+      <form id="chatForm" autocomplete="off">
+        <input id="chatInput" maxlength="200" placeholder="Nhắn với cộng đoàn…" enterkeyhint="send" aria-label="Nội dung tin nhắn">
+        <button id="send" type="submit">Gửi</button>
+      </form>
+    </div>
+    <div id="toast" role="status"></div>
+  </div>
+
+  <!-- sign-in page -->
+  <div id="gate">
+    <form id="gateForm">
+      <div class="gateHead"><img id="gateLogo" alt="" hidden><h1 id="gateTitle">Thánh Đường Online</h1></div>
+      <p id="gateTagline"></p>
+      <label class="lbl" for="nameInput">Tên thánh và tên gọi</label>
+      <input id="nameInput" name="tenthanh" maxlength="24" autocomplete="nickname" placeholder="Ví dụ: Maria Hạnh, Giuse Minh, Phêrô An…" required>
+      <span class="lbl" id="skinLbl">Trang phục</span>
+      <div class="seg" id="skin" role="group" aria-labelledby="skinLbl">
+        <button type="button" data-skin="man" aria-pressed="true">Nam</button>
+        <button type="button" data-skin="woman" aria-pressed="false">Nữ áo dài</button>
+        <button type="button" data-skin="granny" aria-pressed="false">Khăn voan</button>
+        <button type="button" data-skin="child" aria-pressed="false">Thiếu nhi</button>
+      </div>
+      <button type="submit" class="primary">Vào thánh đường</button>
+      <div class="status"><span class="dot" id="gateDot"></span><span id="gateStatus">Đang kết nối…</span></div>
+      <ol class="steps" aria-label="Cách dùng nhanh">
+        <li>Nhập <b>tên thánh và tên gọi</b> (tên hiển thị). Không cần mật khẩu hay tài khoản.</li>
+        <li>Chọn <b>trang phục</b> rồi bấm <b>Vào thánh đường</b>. Bạn đi lên lối giữa và ngồi vào hàng ghế.</li>
+        <li>Gõ vào ô <b>Nhắn với cộng đoàn</b> ở dưới cùng để trò chuyện, xin cầu nguyện.</li>
+        <li><b>Chạm vào thánh đường</b> để đọc một lời nguyện ngắn, bấm <b>Hoa hồng · Thắp nến…</b> để dâng lễ, <b>Cầu nguyện cho…</b> để dâng ý nguyện (tượng trưng, không mất tiền).</li>
+      </ol>
+      <button type="button" class="linkbtn" id="openHelp">📖 Xem hướng dẫn sử dụng đầy đủ</button>
+      <span class="hint" id="voiceInfo">Đang tìm giọng đọc tiếng Việt…</span>
+      <span class="hint" id="gateFooter" hidden></span>
+    </form>
+  </div>
+
+  <!-- Lời Chúa hôm nay -->
+  <div id="word" class="dlg" role="dialog" aria-modal="true" aria-labelledby="wordTitle" hidden>
+    <div class="sheet">
+      <div class="bar"><h2 id="wordTitle">Lời Chúa hôm nay</h2><button class="ibtn" id="closeWord" aria-label="Đóng Lời Chúa">✕ Đóng</button></div>
+      <div class="body">
+        <div class="book" id="book" aria-hidden="true"><div class="pg l"></div><div class="pg r"></div><div class="leaf"></div><div class="leaf"></div><div class="rib"></div></div>
+        <div id="wStart">
+          <p>Hãy thinh lặng một chút, xin Chúa Thánh Thần soi sáng, rồi bấm mở Sách Thánh để đón nhận một Lời Chúa cho hôm nay.</p>
+          <button type="button" class="primary" id="openBook">Thành tâm mở Lời Chúa</button>
+        </div>
+        <div id="wResult" hidden aria-live="polite">
+          <div class="vhead"><span class="lvl" id="vTheme"></span></div>
+          <p id="vText"></p>
+          <p id="vRef"></p>
+          <div class="qbox">
+            <p><b>Suy niệm:</b> <span id="vReflect"></span></p>
+            <p><b>Việc làm hôm nay:</b> <span id="vAction"></span></p>
+          </div>
+          <p class="hint" id="vAgain" hidden>Đây là Lời Chúa bạn đã nhận hôm nay. Hãy mang Lời này theo suốt ngày, mai quay lại nhé.</p>
+          <button type="button" class="primary" id="shareWord">Chia sẻ với cộng đoàn</button>
+        </div>
+        <p class="hint" style="margin-top:14px">Lời Chúa để suy niệm và cầu nguyện, không phải bói toán hay đoán vận mệnh. Mỗi ngày một Lời. Bản văn trích theo các bản dịch Kinh Thánh Công giáo tiếng Việt thông dụng, có thể khác đôi chữ với bản bạn quen dùng.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- lần hạt Mân Côi -->
+  <div id="rosary" class="dlg" role="dialog" aria-modal="true" aria-labelledby="rosaryTitle" hidden>
+    <div class="sheet">
+      <div class="bar"><h2 id="rosaryTitle">Lần hạt Mân Côi</h2><button class="ibtn" id="closeRosary" aria-label="Đóng lần hạt">✕ Đóng</button></div>
+      <div class="body">
+        <p class="rset" id="rSet"></p>
+        <h3 id="rMystery"></h3>
+        <div class="decades" id="decades" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="beads" id="beads" aria-hidden="true"></div>
+        <div id="rPraying">
+          <p id="rName"></p>
+          <p id="rText"></p>
+          <button type="button" class="primary" id="rNext">Amen · kinh tiếp theo ›</button>
+        </div>
+        <div id="rDone" hidden>
+          <p>Bạn đã lần xong năm chục kinh Mân Côi hôm nay. Xin Đức Mẹ Maria cầu bầu cho bạn và gia đình.</p>
+          <button type="button" class="primary" id="rRestart">Lần lại từ đầu</button>
+        </div>
+        <p class="hint" style="margin-top:14px">Mỗi lần bấm là một kinh. Đọc chậm rãi, vừa đọc vừa suy ngắm mầu nhiệm. Lần xong mỗi chục được dâng một <b>chuỗi Mân Côi</b> (20 điểm) trong thánh đường.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- user guide -->
+  <div id="help" class="dlg" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+    <div class="sheet">
+      <div class="bar"><h2 id="helpTitle">Hướng dẫn sử dụng</h2><button class="ibtn" id="closeHelp" aria-label="Đóng hướng dẫn">✕ Đóng</button></div>
+      <div class="body">
+        <nav class="toc" aria-label="Mục lục">
+          <a href="#h-start">Vào thánh đường</a><a href="#h-screen">Màn hình</a><a href="#h-chat">Trò chuyện</a><a href="#h-pray">Cầu nguyện</a>
+          <a href="#h-gift">Dâng lễ · Ý nguyện</a><a href="#h-word">Lời Chúa · Lần hạt</a><a href="#h-sound">Âm thanh</a><a href="#h-mobile">Điện thoại</a><a href="#h-faq">Sự cố thường gặp</a><a href="#h-privacy">Quyền riêng tư</a>
+        </nav>
+
+        <div class="box">Thánh đường online giúp bạn cầu nguyện và hiệp thông với anh chị em ở bất cứ đâu. Trang này <b>không thay thế</b> việc tham dự Thánh lễ và lãnh nhận các Bí tích tại giáo xứ.</div>
+
+        <h3 id="h-start">1. Vào thánh đường</h3>
+        <ol>
+          <li>Ở trang đầu, nhập <b>tên thánh và tên gọi</b>, tối đa 24 ký tự, ví dụ "Maria Hạnh". Đây là tên mọi người thấy trên đầu hình nhân và trong khung trò chuyện. Tên được ghi nhớ trên máy, lần sau không phải gõ lại.</li>
+          <li>Chọn <b>trang phục</b>: Nam, Nữ áo dài, Khăn voan hoặc Thiếu nhi.</li>
+          <li>Bấm <b>Vào thánh đường</b>. Hình nhân của bạn đi từ cửa lên lối giữa và ngồi vào hàng ghế. Chuông nhà thờ ngân, nhạc organ nhẹ nhàng bắt đầu.</li>
+        </ol>
+        <p>Không cần đăng ký, không cần mật khẩu. Dòng có chấm màu dưới nút <b>Vào thánh đường</b> cho biết trạng thái kết nối:</p>
+        <table>
+          <tr><td>🟢 Xanh</td><td>Đã kết nối. Bạn thấy và trò chuyện được với những người đang ở trong thánh đường.</td></tr>
+          <tr><td>🟡 Vàng</td><td>Đang kết nối tới máy chủ.</td></tr>
+          <tr><td>⚪ Xám</td><td>Ngoại tuyến. Bạn vẫn vào cầu nguyện, nghe nhạc được, nhưng tin nhắn chỉ hiện trên máy của bạn.</td></tr>
+        </table>
+
+        <h3 id="h-screen">2. Các phần trên màn hình</h3>
+        <table>
+          <tr><td>Góc trên trái</td><td>Tên của bạn, điểm bó hoa thiêng và số người đang trực tuyến (kèm chấm trạng thái kết nối).</td></tr>
+          <tr><td>♪ Tên bản nhạc ›</td><td>Bản nhạc organ đang phát. Bấm để chuyển bản.</td></tr>
+          <tr><td>🔊 / 🔇</td><td>Tắt hoặc bật toàn bộ âm thanh (nhạc, chuông, giọng đọc).</td></tr>
+          <tr><td>📖 Lời Chúa · 📿 Lần hạt</td><td>Hai nút ngay dưới thanh trên cùng, bên phải (xem mục 6).</td></tr>
+          <tr><td>?</td><td>Mở hướng dẫn này.</td></tr>
+          <tr><td>Rời</td><td>Rời thánh đường, quay về trang đầu. Chỗ ngồi của bạn được nhường cho người khác.</td></tr>
+          <tr><td>Bó hoa thiêng</td><td>Bảng bên phải: ba người dâng nhiều hoa thiêng nhất trong buổi, và tổng số lời cầu nguyện cộng đoàn đã dâng.</td></tr>
+          <tr><td>Khung trò chuyện</td><td>Bên trái, phía trên ô nhập. Vuốt lên để xem tin cũ.</td></tr>
+          <tr><td>Thanh dâng lễ</td><td>Hoa hồng, Thắp nến, Bó hoa, Đổ chuông, Cầu nguyện cho…</td></tr>
+          <tr><td>Ô nhắn tin</td><td>Dưới cùng. Gõ rồi bấm <b>Gửi</b> hoặc phím Enter.</td></tr>
+        </table>
+        <p>Hình nhân không có tên trên đầu là hình trang trí để thánh đường ấm cúng, không phải người thật.</p>
+
+        <h3 id="h-chat">3. Trò chuyện cùng cộng đoàn</h3>
+        <ul>
+          <li>Gõ vào ô <b>Nhắn với cộng đoàn…</b> rồi bấm <b>Gửi</b>. Mỗi tin tối đa 200 ký tự. Bạn có thể xin mọi người cầu nguyện cho một ý chỉ, ví dụ "Xin cộng đoàn cầu nguyện cho mẹ tôi đang nằm viện".</li>
+          <li>Tin nhắn hiện trong khung trò chuyện của mọi người, đồng thời hiện thành bóng chữ trên đầu hình nhân của bạn vài giây.</li>
+          <li>Tin của bạn có vạch vàng bên trái. Tin của <b>Ban quản trị</b> có khung vàng.</li>
+          <li>Người mới vào sẽ thấy khoảng 80 tin gần nhất.</li>
+          <li>Để giữ bầu khí sốt sắng, hệ thống giới hạn tốc độ gửi, không cho gửi lặp lại cùng một tin và tự che các từ không phù hợp bằng dấu *.</li>
+          <li>Ban quản trị có thể xóa tin, bật <b>chế độ chậm</b>, tạm khóa trò chuyện (ví dụ trong giờ Thánh lễ), hoặc tạm khóa người vi phạm.</li>
+        </ul>
+        <div class="box"><b>Quy tắc ứng xử:</b> nói lời bác ái, tôn trọng mọi người và mọi niềm tin. Không quảng cáo, không kêu gọi chuyển tiền, không chia sẻ thông tin cá nhân của mình hay người khác. Ban quản trị không bao giờ nhắn riêng để xin tiền.</div>
+
+        <h3 id="h-pray">4. Cầu nguyện</h3>
+        <p>Khi đã ngồi vào chỗ, <b>chạm vào bất kỳ chỗ nào trên thánh đường</b> (ngoài các nút) để đọc một lời nguyện ngắn, ví dụ "Lạy Chúa Giêsu, con tín thác vào Chúa". Hình nhân của bạn cúi đầu, một đốm sáng bay lên. Lời nguyện chỉ hiện trên máy bạn, không gửi cho mọi người. Muốn chia sẻ ý nguyện với cộng đoàn, hãy gõ vào ô trò chuyện.</p>
+
+        <h3 id="h-gift">5. Dâng lễ và cầu nguyện cho… (tượng trưng)</h3>
+        <p>Bấm một trong các nút <b>Hoa hồng (1 điểm) · Thắp nến (5) · Bó hoa (20) · Đổ chuông (99)</b>. Hiệu ứng hiện trên hình nhân của bạn, kèm một lời nguyện. <b>Thắp nến</b> thêm một ngọn nến sáng trên giá nến dưới chân tượng Đức Mẹ. <b>Đổ chuông</b> có tiếng chuông nhà thờ và mưa cánh hoa trước bàn thờ.</p>
+        <p><b>Cầu nguyện cho…:</b> bấm nút rồi chọn ý nguyện: <b>Các linh hồn</b> (những đốm nến bay lên), <b>Hòa bình</b> (bồ câu trắng bay lên khỏi mái thánh đường) hoặc <b>Gia đình</b> (ánh sao bay về Thánh Giá). Mỗi lần được 10 điểm, kèm một lời nguyện. Số lời cầu nguyện của cả cộng đoàn hiện ở cuối bảng <b>Bó hoa thiêng</b>. Bấm lại nút hoặc phím Esc để đóng bảng chọn.</p>
+        <div class="box"><b>Hoàn toàn miễn phí.</b> Điểm chỉ là biểu tượng của "bó hoa thiêng" (những lời kinh, việc lành dâng lên Chúa), không phải tiền, không có thanh toán. Điểm được <b>lưu trên máy của bạn</b> (cạnh tên ở góc trên), cộng dồn qua các lần vào thánh đường. Xóa dữ liệu trình duyệt hoặc dùng máy khác thì điểm bắt đầu lại từ 0.</div>
+
+        <h3 id="h-word">6. Lời Chúa hôm nay và Lần hạt</h3>
+        <ol>
+          <li>Bấm nút <b>📖 Lời Chúa</b> ngay dưới thanh trên cùng. Thinh lặng giây lát, xin Chúa Thánh Thần soi sáng.</li>
+          <li>Bấm <b>Thành tâm mở Lời Chúa</b>. Sách Thánh lật trang, rồi hiện một câu Lời Chúa kèm chủ đề, lời suy niệm và một việc làm cụ thể cho hôm nay.</li>
+          <li>Muốn cộng đoàn cùng biết, bấm <b>Chia sẻ với cộng đoàn</b>. Không bấm thì Lời Chúa chỉ hiện trên máy bạn.</li>
+        </ol>
+        <p>Mỗi ngày nhận một Lời Chúa, được ghi nhớ trên máy. Mở lại trong ngày sẽ thấy lại câu đã nhận.</p>
+        <div class="box">Lời Chúa để suy niệm và cầu nguyện, <b>không phải bói toán hay đoán vận mệnh</b>. Muốn đọc trọn đoạn Kinh Thánh, hãy mở sách Kinh Thánh theo câu trích dẫn.</div>
+        <p><b>📿 Lần hạt:</b> trang tự chọn mầu nhiệm theo ngày (thứ Hai, thứ Bảy: Năm Sự Vui · thứ Ba, thứ Sáu: Năm Sự Thương · thứ Năm: Năm Sự Sáng · thứ Tư, Chúa nhật: Năm Sự Mừng). Mỗi chục gồm 1 kinh Lạy Cha, 10 kinh Kính Mừng và 1 kinh Sáng Danh. Đọc xong kinh nào thì bấm <b>Amen · kinh tiếp theo</b>, hạt đang lần sáng lên. Xong mỗi chục, hình nhân của bạn dâng một chuỗi Mân Côi trong thánh đường. Tiến độ được ghi nhớ trên máy trong ngày.</p>
+
+        <h3 id="h-sound">7. Âm thanh và giọng đọc</h3>
+        <ul>
+          <li>Nhạc organ nhẹ được tạo ngay trong trình duyệt, có ba bản, tự giảm nhỏ khi có giọng đọc. Chuông nhà thờ ngân khi bạn vào và thỉnh thoảng trong buổi.</li>
+          <li>Lời chào và lời nguyện được đọc bằng <b>giọng tiếng Việt có sẵn trong máy</b>. Trang đầu ghi rõ máy bạn đang dùng giọng nào. Nếu máy chưa có giọng tiếng Việt, lời nguyện chỉ hiện chữ. Cách cài giọng:
+            <ul>
+              <li><b>Windows:</b> Cài đặt → Thời gian và ngôn ngữ → Giọng nói → Thêm giọng nói → Tiếng Việt.</li>
+              <li><b>Android:</b> Cài đặt → Hệ thống → Ngôn ngữ → Chuyển văn bản thành giọng nói → Công cụ của Google → tải dữ liệu Tiếng Việt.</li>
+              <li><b>iPhone / iPad:</b> Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt.</li>
+            </ul>
+          </li>
+          <li>Trình duyệt chỉ cho phát âm thanh sau khi bạn bấm nút, nên nhạc bắt đầu khi bạn bấm <b>Vào thánh đường</b>.</li>
+        </ul>
+
+        <h3 id="h-mobile">8. Dùng trên điện thoại</h3>
+        <ul>
+          <li>Nên cầm <b>dọc</b>: thánh đường phủ kín màn hình. Cầm ngang thì thánh đường ở giữa, khung trò chuyện và nút bấm nằm hai bên.</li>
+          <li>Khi gõ tin nhắn, thanh dâng lễ và bảng chọn ý nguyện tạm ẩn để nhường chỗ cho bàn phím, gõ xong sẽ hiện lại.</li>
+          <li><b>Thêm vào màn hình chính</b> để mở như một ứng dụng: trên iPhone bấm nút Chia sẻ → <i>Thêm vào MH chính</i>. Trên Android bấm menu ⋮ → <i>Thêm vào màn hình chính</i>.</li>
+          <li>iPhone đang gạt <b>chế độ im lặng</b> có thể tắt tiếng trang web. Hãy gạt lại công tắc bên hông máy nếu không nghe tiếng.</li>
+          <li>Khi khóa màn hình hoặc chuyển ứng dụng, kết nối có thể ngắt. Mở lại trang thì trang tự kết nối lại sau vài giây. Nếu cần, bấm <b>Rời</b> rồi vào lại.</li>
+        </ul>
+
+        <h3 id="h-faq">9. Sự cố thường gặp</h3>
+        <table>
+          <tr><td>Không nghe tiếng</td><td>Kiểm tra nút 🔊 trên màn hình, âm lượng máy và công tắc im lặng (iPhone). Thử bấm <b>Rời</b> rồi <b>Vào thánh đường</b> lại.</td></tr>
+          <tr><td>Giọng đọc ngọng, đọc kiểu tiếng Anh</td><td>Máy chưa có giọng tiếng Việt. Cài theo mục 7.</td></tr>
+          <tr><td>Chấm xám, không thấy ai trò chuyện</td><td>Mất kết nối máy chủ. Kiểm tra mạng. Trang tự thử kết nối lại.</td></tr>
+          <tr><td>Báo "gửi hơi nhanh" / "chế độ chậm"</td><td>Chờ vài giây rồi gửi tiếp.</td></tr>
+          <tr><td>Báo "tạm khóa trò chuyện"</td><td>Ban quản trị đang khóa chung (ví dụ trong giờ Thánh lễ), hoặc bạn bị tạm khóa vì vi phạm quy tắc. Khóa tự hết hạn theo thời gian ghi trong thông báo.</td></tr>
+          <tr><td>Tên bị từ chối</td><td>Tên có từ không phù hợp. Hãy chọn tên khác.</td></tr>
+          <tr><td>Thánh đường kín chỗ</td><td>Bạn vẫn trò chuyện, dâng lễ và cầu nguyện được, chỉ không có hình nhân ngồi trên hàng ghế.</td></tr>
+          <tr><td>Màn hình chậm, giật</td><td>Đóng bớt thẻ và ứng dụng khác. Máy cũ nên dùng Chrome hoặc Safari bản mới.</td></tr>
+        </table>
+
+        <h3 id="h-privacy">10. Quyền riêng tư</h3>
+        <ul>
+          <li>Trang không yêu cầu tài khoản, email hay số điện thoại. Tên, điểm, Lời Chúa đã nhận và tiến độ lần hạt chỉ lưu trên trình duyệt của bạn.</li>
+          <li>Tin nhắn hiện công khai cho mọi người đang trong thánh đường. Máy chủ giữ một số tin gần nhất để người mới vào xem, và có thể ghi nhật ký để ban quản trị xử lý vi phạm. Địa chỉ IP chỉ ban quản trị thấy được.</li>
+          <li>Không chia sẻ thông tin cá nhân, số tài khoản hay mật khẩu trong khung trò chuyện.</li>
+        </ul>
+        <p id="helpContact" hidden></p>
+        <p class="hint" style="margin-top:22px">Thánh đường, nhạc organ và tiếng chuông được vẽ và tạo trực tiếp bằng mã trong trình duyệt. Mã nguồn dựa trên dự án mã nguồn mở "Chánh Điện Online" (giấy phép MIT).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================
+   2.5D church: painted once onto an offscreen canvas, people and effects drawn on top every frame.
+   Stage space is 1080x1920; everything below is in that space.
+   ========================================================== */
+const SITE = Object.assign({ name:'Thánh Đường Online', shortName:'', tagline:'', logo:'', footer:'', contact:'', banner:'' }, window.SITE || {});
+const SW = 1080, SH = 1920;
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const lerp = (a, b, t) => a + (b-a)*t;
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+/* ---- site identity (assets/site-config.js) ---- */
+document.title = SITE.name;
+$('gateTitle').textContent = SITE.name;
+$('gateTagline').textContent = SITE.tagline; $('gateTagline').hidden = !SITE.tagline;
+if (SITE.logo){ $('gateLogo').src = SITE.logo; $('gateLogo').hidden = false; $('brandLogo').src = SITE.logo; }
+if (SITE.shortName){ $('brandName').textContent = SITE.shortName; }
+$('brandLogo').hidden = !SITE.logo;
+if (SITE.footer){ $('gateFooter').textContent = SITE.footer; $('gateFooter').hidden = false; }
+if (SITE.contact){ $('helpContact').textContent = 'Cần hỗ trợ, xin liên hệ: ' + SITE.contact; $('helpContact').hidden = false; }
+
+/* ---- geometry: one-point perspective. The nave's vanishing point is VP; the sanctuary's back wall is BACK.
+   Wall/floor points at depth k (k=1 at the back wall, larger = nearer the camera) are VP + (corner-VP)*k. ---- */
+const VP = { x: SW/2, y: 300 };
+const BACK = { l: 250, r: 830, t: 110, b: 1000 };
+const wallX = (side, k) => VP.x + side*(BACK.r-VP.x)*k;                     // side -1 left, +1 right
+const wallY = (k, v) => lerp(VP.y + (BACK.t-VP.y)*k, VP.y + (BACK.b-VP.y)*k, v);   // v 0 = top of the wall, 1 = floor
+const CRUCIFIX = { x: SW/2, y: 600 };
+const ROSE = { x: SW/2, y: 285, r: 118 };
+const ALTAR_CANDLES = [410, 445, 480, 600, 635, 670].map((x, i) => ({ x, y: 868 - (i===2||i===3 ? 26 : i===1||i===4 ? 14 : 0) }));
+const VOTIVE = { x0: 222, x1: 404, y0: 1062, rows: 3, cols: 9 };            // candle rack at the foot of Our Lady
+const MARY = { x: 312, y: 1012 };
+
+/* ---- seats: rows of pews on the nave floor, sprites scale with depth ---- */
+const FLOOR = { yTop: 1160, yBot: 1810, xHalfTop: 280, xHalfBot: 470 };
+const ROWS = 6, COLS = 6, AISLE = 0.9;                                      // 36 seats, central aisle
+const PS = 1.45;                                                            // people size vs. depth scale
+const seats = [], pews = [];
+for (let r=0;r<ROWS;r++){
+  const t = (r+.55)/ROWS;                      // 0 back → 1 front
+  const y = FLOOR.yTop + (FLOOR.yBot-FLOOR.yTop)*t;
+  const half = FLOOR.xHalfTop + (FLOOR.xHalfBot-FLOOR.xHalfTop)*t;
+  const scale = .24 + .32*t;                   // sprite scale by depth
+  for (let c=0;c<COLS;c++){
+    let u = (c-(COLS-1)/2)/((COLS-1)/2);       // -1..1
+    u += Math.sign(u)*AISLE/(COLS-1);          // open the aisle
+    seats.push({ x: SW/2 + u*half, y, scale, r, c, taken:null });
+  }
+  pews.push({ y, u: scale*PS, inner: .24*half, outer: 1.2*half });
+}
+// fill from the front rows nearest the aisle first (so the stream always looks full near the camera)
+seats.sort((a,b)=> (b.r-a.r) || (Math.abs(a.x-SW/2)-Math.abs(b.x-SW/2)));
+const DOOR = { x: SW/2, y: SH + 160 };         // walk in from below the frame
+const depthOf = y => (y-FLOOR.yTop)/(FLOOR.yBot-FLOOR.yTop);
+const depthScale = y => Math.max(.2, Math.min(.75, .24+.32*depthOf(y)));
+
+/* ---- the church itself, painted once ---- */
+const bg = document.createElement('canvas'); bg.width = SW; bg.height = SH;
+function rng(seed){ return () => { seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; }; }
+function poly(g, pts){ g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); }
+const GLASS = ['#2f5fb3','#1e3f8a','#b8323f','#d9a441','#3f8f5a','#7d4bb0','#e0c060','#2a7fa8'];
+function stainedGlass(g, clipPath, x0, y0, x1, y1, cell, rand){
+  g.save(); clipPath(); g.clip();
+  for (let y=y0; y<y1; y+=cell) for (let x=x0; x<x1; x+=cell){ g.fillStyle = GLASS[Math.floor(rand()*GLASS.length)]; g.fillRect(x, y, cell+1, cell+1); }
+  g.strokeStyle = 'rgba(10,8,12,.85)'; g.lineWidth = 2.5;
+  for (let y=y0; y<y1; y+=cell){ g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
+  for (let x=x0; x<x1; x+=cell){ g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); }
+  const gl = g.createLinearGradient(0, y0, 0, y1); gl.addColorStop(0, 'rgba(255,240,200,.25)'); gl.addColorStop(1, 'rgba(0,0,0,.25)');
+  g.fillStyle = gl; g.fillRect(x0, y0, x1-x0, y1-y0);
+  g.restore();
+}
+function paintChurch(){
+  const g = bg.getContext('2d'), rand = rng(7);
+  // vault / ceiling
+  let gr = g.createLinearGradient(0, 0, 0, BACK.t+200); gr.addColorStop(0, '#07060b'); gr.addColorStop(1, '#1b1622');
+  g.fillStyle = gr; g.fillRect(0, 0, SW, SH);
+  g.strokeStyle = 'rgba(180,150,110,.22)'; g.lineWidth = 6;
+  for (let i=0;i<7;i++){ const k = 1 + i*.35; g.beginPath(); g.moveTo(wallX(-1,k), wallY(k,0)); g.quadraticCurveTo(VP.x, wallY(k,0) - 150*k, wallX(1,k), wallY(k,0)); g.stroke(); }
+  // side walls
+  for (const side of [-1, 1]){
+    const far = [wallX(side,1), wallY(1,0)], farB = [wallX(side,1), wallY(1,1)], k = 3.2;
+    gr = g.createLinearGradient(wallX(side,1), 0, side<0?0:SW, 0); gr.addColorStop(0, '#2c2430'); gr.addColorStop(1, '#14101a');
+    g.fillStyle = gr; poly(g, [far, farB, [wallX(side,k), wallY(k,1)], [wallX(side,k), wallY(k,0)]]); g.fill();
+    // tall stained-glass windows between the columns
+    for (const [k0, k1] of [[1.08, 1.3], [1.45, 1.75]]){
+      const v0 = .16, v1 = .52, km = (k0+k1)/2;
+      const pts = [[wallX(side,k0), wallY(k0,v1)], [wallX(side,k0), wallY(k0,v0+.05)], [wallX(side,km), wallY(km,v0-.03)], [wallX(side,k1), wallY(k1,v0+.05)], [wallX(side,k1), wallY(k1,v1)]];
+      const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+      g.save(); g.shadowColor = 'rgba(120,150,255,.6)'; g.shadowBlur = 40; g.fillStyle = '#203060'; poly(g, pts); g.fill(); g.restore();
+      stainedGlass(g, () => poly(g, pts), Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 22*km, rand);
+      g.strokeStyle = '#8a6a3a'; g.lineWidth = 5; poly(g, pts); g.stroke();
+    }
+    // columns
+    for (const k of [1, 1.38, 1.85]){
+      const x = wallX(side, k), w = 26*k, top = wallY(k, 0), bot = wallY(k, 1);
+      gr = g.createLinearGradient(x-w, 0, x+w, 0); gr.addColorStop(0, '#3a3038'); gr.addColorStop(.5, '#6b5a58'); gr.addColorStop(1, '#2a2228');
+      g.fillStyle = gr; g.fillRect(x-w/2, top, w, bot-top);
+      g.fillStyle = '#8a7258'; g.fillRect(x-w*.75, bot-40*k, w*1.5, 40*k); g.fillRect(x-w*.7, wallY(k,.58), w*1.4, 12*k);
+    }
+  }
+  // sanctuary back wall: warm apse with a gilded arch
+  gr = g.createLinearGradient(0, BACK.t, 0, BACK.b); gr.addColorStop(0, '#2a1f2c'); gr.addColorStop(.55, '#4a3326'); gr.addColorStop(1, '#2c1f18');
+  g.fillStyle = gr; g.fillRect(BACK.l, BACK.t, BACK.r-BACK.l, BACK.b-BACK.t);
+  g.save(); g.beginPath(); g.moveTo(330, BACK.b); g.lineTo(330, 470); g.quadraticCurveTo(330, 160, SW/2, 140); g.quadraticCurveTo(750, 160, 750, 470); g.lineTo(750, BACK.b); g.closePath();
+  gr = g.createRadialGradient(CRUCIFIX.x, CRUCIFIX.y, 30, CRUCIFIX.x, CRUCIFIX.y, 420); gr.addColorStop(0, '#7a5530'); gr.addColorStop(1, '#3a2618');
+  g.fillStyle = gr; g.fill(); g.lineWidth = 10; g.strokeStyle = '#b8913f'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#e8c878'; g.stroke(); g.restore();
+  // rose window
+  g.save(); g.translate(ROSE.x, ROSE.y);
+  g.fillStyle = '#7a5a2a'; g.beginPath(); g.arc(0, 0, ROSE.r+14, 0, 6.283); g.fill();
+  for (let i=0;i<16;i++){ const a0 = i/16*6.283, a1 = (i+1)/16*6.283;
+    g.fillStyle = GLASS[i%2 ? 0 : (i/2)%GLASS.length|0]; g.beginPath(); g.moveTo(0,0); g.arc(0, 0, ROSE.r, a0, a1); g.closePath(); g.fill(); }
+  for (let i=0;i<8;i++){ const a = i/8*6.283; g.fillStyle = i%2 ? '#b8323f' : '#d9a441'; g.beginPath(); g.arc(Math.cos(a)*ROSE.r*.62, Math.sin(a)*ROSE.r*.62, ROSE.r*.2, 0, 6.283); g.fill(); }
+  g.fillStyle = '#e0c060'; g.beginPath(); g.arc(0, 0, ROSE.r*.24, 0, 6.283); g.fill();
+  g.strokeStyle = 'rgba(15,10,10,.9)'; g.lineWidth = 4;
+  for (let i=0;i<16;i++){ const a = i/16*6.283; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(a)*ROSE.r, Math.sin(a)*ROSE.r); g.stroke(); }
+  for (const r of [.24, .45, .8, 1]){ g.beginPath(); g.arc(0, 0, ROSE.r*r, 0, 6.283); g.stroke(); }
+  g.lineWidth = 8; g.strokeStyle = '#b8913f'; g.beginPath(); g.arc(0, 0, ROSE.r+8, 0, 6.283); g.stroke();
+  g.restore();
+  // crucifix
+  g.save(); g.translate(CRUCIFIX.x, CRUCIFIX.y);
+  g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 20;
+  gr = g.createLinearGradient(-16, 0, 16, 0); gr.addColorStop(0, '#3d2312'); gr.addColorStop(.5, '#6e4426'); gr.addColorStop(1, '#3d2312');
+  g.fillStyle = gr; g.fillRect(-15, -170, 30, 330); g.fillRect(-110, -110, 220, 28);
+  g.shadowBlur = 0; g.fillStyle = '#e8dcb8'; g.fillRect(-20, -186, 40, 18);
+  g.fillStyle = '#5a3a1a'; g.font = '600 13px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('INRI', 0, -177);
+  g.fillStyle = '#e6d2ae'; g.strokeStyle = 'rgba(90,60,30,.6)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(-100, -100); g.quadraticCurveTo(-50, -98, -16, -76); g.lineTo(-14, -60); g.quadraticCurveTo(-55, -80, -100, -88); g.closePath(); g.fill();   // arms
+  g.beginPath(); g.moveTo(100, -100); g.quadraticCurveTo(50, -98, 16, -76); g.lineTo(14, -60); g.quadraticCurveTo(55, -80, 100, -88); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(-16, -78); g.quadraticCurveTo(-20, -20, -12, 20); g.lineTo(12, 20); g.quadraticCurveTo(20, -20, 16, -78); g.closePath(); g.fill();            // body
+  g.fillStyle = '#f2ecdc'; g.beginPath(); g.moveTo(-17, 8); g.lineTo(17, 8); g.lineTo(14, 34); g.lineTo(-12, 30); g.closePath(); g.fill();                             // cloth
+  g.fillStyle = '#e6d2ae'; g.beginPath(); g.moveTo(-10, 32); g.quadraticCurveTo(-6, 80, 0, 118); g.quadraticCurveTo(8, 80, 10, 32); g.closePath(); g.fill();             // legs
+  g.beginPath(); g.arc(4, -92, 13, 0, 6.283); g.fill();                                                                                                               // head
+  g.strokeStyle = '#5a4020'; g.lineWidth = 3; g.beginPath(); g.arc(4, -96, 13, Math.PI*1.05, Math.PI*1.95); g.stroke();
+  g.restore();
+  // tabernacle + altar on raised steps
+  g.fillStyle = '#4a4048'; poly(g, [[BACK.l, BACK.b], [BACK.r, BACK.b], [wallX(1,1.12), wallY(1.12,1)], [wallX(-1,1.12), wallY(1.12,1)]]); g.fill();
+  for (let i=0;i<3;i++){ const y = 1000 + i*26; g.fillStyle = i%2 ? '#6a5e60' : '#7d7072'; g.fillRect(BACK.l - 40*i - 20, y + 14, BACK.r-BACK.l + 80*i + 40, 14); }
+  gr = g.createLinearGradient(SW/2-40, 0, SW/2+40, 0); gr.addColorStop(0, '#9c7a2e'); gr.addColorStop(.5, '#f0d27a'); gr.addColorStop(1, '#9c7a2e');
+  g.fillStyle = gr; g.fillRect(SW/2-38, 790, 76, 70); g.beginPath(); g.moveTo(SW/2-44, 792); g.lineTo(SW/2, 760); g.lineTo(SW/2+44, 792); g.closePath(); g.fill();
+  g.fillStyle = '#6a4a12'; g.fillRect(SW/2-3, 806, 6, 32); g.fillRect(SW/2-13, 814, 26, 6);
+  g.fillStyle = '#e9e4da'; g.fillRect(380, 870, 320, 16);                                     // altar top
+  gr = g.createLinearGradient(0, 886, 0, 990); gr.addColorStop(0, '#f6f1e6'); gr.addColorStop(1, '#bfb6a6');
+  g.fillStyle = gr; g.fillRect(392, 886, 296, 104);
+  g.fillStyle = '#c9a24a'; g.fillRect(392, 886, 296, 10); g.fillRect(392, 980, 296, 6);
+  g.fillStyle = '#b8913f'; g.fillRect(SW/2-5, 908, 10, 56); g.fillRect(SW/2-20, 922, 40, 9);
+  // candlesticks (flames are animated)
+  for (const c of ALTAR_CANDLES){ g.fillStyle = '#c9a24a'; g.fillRect(c.x-7, c.y+44, 14, 6); g.fillRect(c.x-2, c.y+20, 4, 26); g.fillStyle = '#f4efe2'; g.fillRect(c.x-5, c.y-10, 10, 32); }
+  // ambo with an open book (right)
+  g.fillStyle = '#5a3a24'; poly(g, [[742, 900], [818, 900], [808, 1040], [752, 1040]]); g.fill();
+  g.fillStyle = '#8a1f2e'; g.fillRect(758, 930, 44, 70); g.fillStyle = '#e0b65a'; g.fillRect(776, 945, 8, 34); g.fillRect(766, 955, 28, 7);
+  g.fillStyle = '#f1e9d6'; poly(g, [[736, 900], [780, 888], [824, 900], [780, 908]]); g.fill();
+  // Our Lady (left) with a halo of stars, candle rack in front of her
+  g.save(); g.translate(MARY.x, MARY.y);
+  g.fillStyle = '#6b5a50'; g.fillRect(-46, 0, 92, 34);
+  gr = g.createLinearGradient(-40, -220, 40, 0); gr.addColorStop(0, '#5f8fd6'); gr.addColorStop(1, '#2a4f94');
+  g.fillStyle = '#f3efe6'; g.beginPath(); g.moveTo(-22, -170); g.quadraticCurveTo(-30, -60, -34, 0); g.lineTo(34, 0); g.quadraticCurveTo(30, -60, 22, -170); g.closePath(); g.fill();
+  g.fillStyle = gr; g.beginPath(); g.moveTo(-6, -224); g.quadraticCurveTo(-44, -180, -44, -110); g.quadraticCurveTo(-44, -40, -38, 0); g.lineTo(-18, 0); g.quadraticCurveTo(-22, -90, -14, -168); g.lineTo(14, -168); g.quadraticCurveTo(22, -90, 18, 0); g.lineTo(38, 0); g.quadraticCurveTo(44, -40, 44, -110); g.quadraticCurveTo(44, -180, 6, -224); g.closePath(); g.fill();
+  g.fillStyle = '#f0dcc0'; g.beginPath(); g.arc(0, -192, 14, 0, 6.283); g.fill();
+  g.fillStyle = '#f0dcc0'; g.beginPath(); g.ellipse(-4, -132, 7, 14, -.5, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(4, -132, 7, 14, .5, 0, 6.283); g.fill();
+  g.fillStyle = '#ffd86a'; for (let i=0;i<12;i++){ const a = Math.PI + i/11*Math.PI; star(g, Math.cos(a)*34, -196 + Math.sin(a)*34, 4); }
+  g.restore();
+  g.fillStyle = '#3a2618'; g.fillRect(VOTIVE.x0-14, VOTIVE.y0-8, VOTIVE.x1-VOTIVE.x0+28, 8);
+  for (let r=0;r<VOTIVE.rows;r++){ const y = VOTIVE.y0 + r*24; g.fillStyle = r%2 ? '#4a3020' : '#56382a'; g.fillRect(VOTIVE.x0-14-r*6, y, VOTIVE.x1-VOTIVE.x0+28+r*12, 12); }
+  g.fillStyle = '#2a1a10'; g.fillRect(VOTIVE.x0-10, VOTIVE.y0+72, 8, 30); g.fillRect(VOTIVE.x1+2, VOTIVE.y0+72, 8, 30);
+  // sanctuary lamp (red), hanging by a chain
+  g.strokeStyle = '#8a7040'; g.lineWidth = 2; g.beginPath(); g.moveTo(700, 110); g.lineTo(700, 730); g.stroke();
+  g.fillStyle = '#b8913f'; g.beginPath(); g.moveTo(684, 730); g.lineTo(716, 730); g.lineTo(708, 760); g.lineTo(692, 760); g.closePath(); g.fill();
+  // nave floor: stone tiles converging on VP, with the red carpet up the aisle
+  const fl = k => [wallX(-1,k), wallY(k,1)], fr = k => [wallX(1,k), wallY(k,1)];
+  gr = g.createLinearGradient(0, 1080, 0, SH); gr.addColorStop(0, '#2e2626'); gr.addColorStop(1, '#4a3c36');
+  g.fillStyle = gr; poly(g, [fl(1.12), fr(1.12), fr(3.4), fl(3.4)]); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 2;
+  for (let k=1.12; k<3.4; k+=.13){ const y = wallY(k,1); g.beginPath(); g.moveTo(0, y); g.lineTo(SW, y); g.stroke(); }
+  for (let i=-12;i<=12;i++){ const x = VP.x + i*48; g.beginPath(); g.moveTo(lerp(VP.x, x, 1.12), wallY(1.12,1)); g.lineTo(lerp(VP.x, x, 3.4), wallY(3.4,1)); g.stroke(); }
+  const carpet = k => 46*k;
+  gr = g.createLinearGradient(0, 1080, 0, SH); gr.addColorStop(0, '#5a1420'); gr.addColorStop(1, '#8a2234');
+  g.fillStyle = gr; poly(g, [[VP.x-carpet(1.12), wallY(1.12,1)], [VP.x+carpet(1.12), wallY(1.12,1)], [VP.x+carpet(3.4), wallY(3.4,1)], [VP.x-carpet(3.4), wallY(3.4,1)]]); g.fill();
+  g.strokeStyle = '#c9a24a'; g.lineWidth = 3;
+  for (const s of [-1, 1]){ g.beginPath(); g.moveTo(VP.x+s*carpet(1.12)*.9, wallY(1.12,1)); g.lineTo(VP.x+s*carpet(3.4)*.9, wallY(3.4,1)); g.stroke(); }
+  // vignette
+  gr = g.createRadialGradient(SW/2, 820, 300, SW/2, 900, 1250); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
+  g.fillStyle = gr; g.fillRect(0, 0, SW, SH);
+}
+function star(g, x, y, r){ g.beginPath(); for (let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, rr = i%2 ? r*.45 : r; g.lineTo(x+Math.cos(a)*rr, y+Math.sin(a)*rr); } g.closePath(); g.fill(); }
+paintChurch();
+
+/* ---- network state (filled in by the chat section below) ---- */
+const net = { ws:null, state:'connecting', online:false, id:null, count:0, users:new Map(), fails:0, timer:null, room:{ slowMode:0, locked:false } };
+
+/* ---- people ---- */
+const LOOKS = {
+  man:    { body:['#e9e5dc','#34507a','#55654a','#6e3240','#2c3a58','#8a7a62'], legs:'#26252e', hair:'#17110e' },
+  woman:  { body:['#c84a68','#f2efe6','#5b8cc6','#d9a441','#7a5ca6','#4f9a8a'], legs:'#f2efe6', hair:'#120c0a', long:true },
+  granny: { body:['#4b3a5e','#3d4a5a','#5b3a3a','#2f3d3a'], legs:'#2a2630', hair:'#9a948c', veil:'#f4f1ea' },
+  child:  { body:['#e2574c','#f2c14e','#4caf8a','#5b9bd5','#f2efe6'], legs:'#2c3a58', hair:'#1b1410', small:true },
+  nun:    { body:['#d8d4cc'], legs:'#2a2830', hair:'#000', veil:'#17151c', long:true },
+};
+const visitors = [], fx = [], floaters = [];
+const SKINS = ['man','woman','granny','man','woman','nun','child','granny'];
+function freeSeat(){ return seats.find(s=>!s.taken) || null; }
+function addVisitor(name, skin, instant, opts={}){
+  const seat = freeSeat(); if(!seat) return null;
+  const look = LOOKS[skin] || LOOKS.man;
+  const v = { name, skin, seat, x: instant?seat.x:DOOR.x, y: instant?seat.y:DOOR.y, state: instant?'sit':'walk', t:0, sitP: instant?1:0, walkPh:0,
+    fade: instant?1:0, bow:0, glow:0, coins:0, isMe:!!opts.isMe, demo:!!opts.demo, bubble:null, phase:Math.random()*6.28, color: pick(look.body) };
+  seat.taken = v; visitors.push(v); updateCount(); return v;
+}
+function removeVisitor(v){ if(!v||!v.seat) return; v.seat.taken=null; const i=visitors.indexOf(v); if(i>=0) visitors.splice(i,1); updateCount(); }
+function updateCount(){
+  $('count').textContent = net.online ? net.count : visitors.length;
+  $('countLbl').textContent = net.online ? 'đang trực tuyến' : 'giáo dân';
+}
+
+// decorative congregation so the church never opens empty. When the chat server is connected they stay quiet and show no names.
+const DEMO = ['Maria Hạnh','Giuse Minh','Phêrô An','Têrêsa Thảo','Gioan Bảo','Anna Lan','Phaolô Tùng','Martinô Khang','Monica Hoa','Đaminh Phúc','Cecilia Ngọc','Antôn Hiếu','Rosa Mai','Phanxicô Long','Agnès Vy','Giacôbê Hùng','Lucia Trang','Tôma Thiện','Catarina Hương','Augustinô Đức','Isave Thu','Micae Quang'];
+const DEMO_TARGET = DEMO.length;
+DEMO.forEach((n,i)=>{ const v = addVisitor(n, SKINS[i%SKINS.length], true, {demo:true}); v.coins = [120,80,55,30,20,12,8,5][i]||0; });
+function evictDemo(){ const d = visitors.filter(v=>v.demo).sort((a,b)=>a.seat.y-b.seat.y)[0]; if (d) removeVisitor(d); }   // back rows leave first
+function refillDemo(){ let i=0; while (visitors.length < DEMO_TARGET && freeSeat() && i++ < 3) addVisitor(pick(DEMO), pick(SKINS), false, {demo:true}); }
+
+/* ---- votive candles at the foot of Our Lady: one more for every "Thắp nến" ---- */
+const VOTIVE_MAX = VOTIVE.rows*VOTIVE.cols;
+const votives = [];                             // slot indexes, oldest first
+function lightVotive(){
+  const free = [...Array(VOTIVE_MAX).keys()].filter(i => !votives.some(c => c.slot===i));
+  const slot = free.length ? pick(free) : votives.shift().slot;
+  votives.push({ slot, t:0 });
+}
+for (let i=0;i<10;i++) lightVotive();
+for (const c of votives) c.t = 9;
+
+/* ---- audio: organ pads and church bells, all synthesized ---- */
+let AC=null, master=null, musicGain=null, organBus=null, reverb=null, muted=false, bellTimer=null, musicTimer=null, me=null, haloPulse=0;
+// [name, seconds per chord, chords as MIDI notes with the bass first]
+const CH = { D:[38,57,62,66], Bm:[35,59,62,66], G:[31,59,62,67], A:[33,57,61,64], Fsm:[30,57,61,66], C:[36,55,60,64], Am:[33,57,60,64], F:[29,57,60,65], G7:[31,55,59,62], Em:[28,55,59,64] };
+const TRACKS = [
+  { name:'Hòa âm cầu nguyện', dur:7, seq:['D','Bm','G','A','D','G','A','D'] },
+  { name:'Canon trầm lắng', dur:5, seq:['D','A','Bm','Fsm','G','D','G','A'] },
+  { name:'Thinh lặng nguyện cầu', dur:8, seq:['C','Am','F','G7','C','Em','F','G7'] },
+];
+let trackIdx=0, chordStep=0, nextChordAt=0;
+const mtof = m => 440*2**((m-69)/12);
+function makeReverb(){
+  const len = AC.sampleRate*3.2, buf = AC.createBuffer(2, len, AC.sampleRate);
+  for (let ch=0; ch<2; ch++){ const d = buf.getChannelData(ch); for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 2.6); }
+  const c = AC.createConvolver(); c.buffer = buf; return c;
+}
+function audioStart(){
+  if (AC) return;
+  AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.gain.value=muted?0:.8; master.connect(AC.destination);
+  reverb = makeReverb(); const wet = AC.createGain(); wet.gain.value = .55; reverb.connect(wet); wet.connect(master);
+  musicGain = AC.createGain(); musicGain.gain.value=.5; musicGain.connect(master); musicGain.connect(reverb);
+  const lp = AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 1900; lp.connect(musicGain); organBus = lp;
+  playTrack(Math.floor(Math.random()*TRACKS.length));
+  musicTimer = setInterval(scheduleMusic, 300);
+  bell(true); bellTimer = setInterval(()=>bell(false), 90000);
+}
+function audioStop(){
+  if (AC){ AC.close(); AC=null; } clearInterval(musicTimer); clearInterval(bellTimer);
+  try{ speechSynthesis.cancel(); }catch(e){}
+}
+function playTrack(i){
+  trackIdx = (i+TRACKS.length)%TRACKS.length; chordStep = 0; nextChordAt = AC.currentTime + .15;
+  $('nowPlaying').textContent = ' ' + TRACKS[trackIdx].name;
+  scheduleMusic();
+}
+function scheduleMusic(){
+  if (!AC) return;
+  const tr = TRACKS[trackIdx];
+  while (nextChordAt < AC.currentTime + 1.2){ organChord(CH[tr.seq[chordStep % tr.seq.length]], nextChordAt, tr.dur); chordStep++; nextChordAt += tr.dur; }
+}
+// a soft organ chord: a sine + octave + slightly detuned triangle per note, slow swell, long release that overlaps the next chord
+function organChord(notes, t, dur){
+  notes.forEach((m, n) => {
+    const f = mtof(m), g = AC.createGain(), lvl = n===0 ? .055 : .035;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t+1.4); g.gain.setValueAtTime(lvl, t+dur-.3); g.gain.linearRampToValueAtTime(0, t+dur+2.2);
+    g.connect(organBus);
+    for (const [mul, type, amp, det] of [[1,'sine',1,0],[2,'sine',.35,0],[1,'triangle',.45,3]]){
+      const o = AC.createOscillator(), og = AC.createGain(); o.type = type; o.frequency.value = f*mul; o.detune.value = det; og.gain.value = amp;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t+dur+2.4);
+    }
+  });
+}
+// phones suspend audio when the screen locks; wake it up when the page is visible again
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && AC && AC.state==='suspended') AC.resume().catch(()=>{}); });
+function setDuck(on){ if(!musicGain) return; const t=AC.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setValueAtTime(musicGain.gain.value,t); musicGain.gain.linearRampToValueAtTime(on?.15:.5, t+.4); }
+// one strike of a church bell: hum, prime, minor third, fifth and nominal partials, each with its own decay
+function toll(f0, t, amp){
+  for (const [r, a, d] of [[.5,.5,9],[1,.42,6],[1.19,.28,4.5],[1.5,.16,3.5],[2,.3,3],[2.52,.1,2],[3,.08,1.6]]){
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f0*r;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a*amp, t+.012); g.gain.exponentialRampToValueAtTime(.0004, t+d);
+    o.connect(g); g.connect(master); g.connect(reverb); o.start(t); o.stop(t+d+.1);
+  }
+}
+function bell(big){
+  if(!AC||muted) return; const t=AC.currentTime;
+  if (big){ toll(392, t, .32); toll(330, t+1.1, .32); toll(262, t+2.2, .38); } else toll(330, t, .26);
+  haloPulse = 1;
+}
+// pages turning: short bursts of filtered noise
+function pageSound(){
+  if(!AC||muted) return; const t0=AC.currentTime, len = AC.sampleRate*.18, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.sin(Math.PI*i/len);
+  for (let i=0;i<5;i++){ const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type='bandpass'; f.frequency.value = 2500+Math.random()*1500; g.gain.value = .25;
+    s.connect(f); f.connect(g); g.connect(master); s.start(t0 + i*.3 + Math.random()*.05); }
+}
+// Pick a Vietnamese voice explicitly. Setting lang alone is not enough: with no vi voice installed the browser
+// falls back to its default (usually English) voice and reads Vietnamese text with English sounds.
+let viVoice = null, ttsWarned = false;
+function pickViVoice(){
+  try {
+    const vs = speechSynthesis.getVoices().filter(v => /^vi([-_]|$)/i.test(v.lang));
+    const rank = v => (/natural|online|neural/i.test(v.name)?4:0) + (/hoaimy|namminh/i.test(v.name)?2:0) + (/google/i.test(v.name)?1:0);
+    viVoice = vs.sort((a,b)=>rank(b)-rank(a))[0] || null;
+  } catch(e){ viVoice = null; }
+  $('voiceInfo').textContent = viVoice ? 'Giọng đọc: ' + viVoice.name : 'Máy này chưa có giọng đọc tiếng Việt: lời nguyện chỉ hiện chữ (xem hướng dẫn mục 7).';
+}
+if ('speechSynthesis' in window){ pickViVoice(); speechSynthesis.addEventListener('voiceschanged', pickViVoice); }
+else $('voiceInfo').textContent = 'Trình duyệt này không hỗ trợ giọng đọc: lời nguyện chỉ hiện chữ.';
+function ttsSpeak(text){
+  try {
+    if(!('speechSynthesis' in window) || muted) return;
+    if(!viVoice){ pickViVoice(); }
+    if(!viVoice){ if(!ttsWarned){ ttsWarned=true; feedAdd({ text:'Máy này chưa có giọng tiếng Việt nên không đọc thành tiếng.', cls:'note' }); } return; }
+    speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.voice=viVoice; u.lang=viVoice.lang; u.rate=.95; u.pitch=.95; u.onstart=()=>setDuck(true); u.onend=u.onerror=()=>setDuck(false); speechSynthesis.speak(u);
+  } catch(e){}
+}
+
+/* ---- feed, toast, bouquet board ---- */
+const feed=$('feed'), toast=$('toast');
+function feedAdd({ name='', text, cls='', mid=null }){
+  const stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
+  const d=document.createElement('div'); d.className='msg '+cls; if (mid!=null) d.dataset.mid=mid;
+  if (name){ const b=document.createElement('b'); b.textContent=name; d.append(b,' '); }
+  d.append(text); feed.append(d);
+  while (feed.children.length>80) feed.firstChild.remove();
+  if (stick || cls.includes('me')) feed.scrollTop = feed.scrollHeight;
+}
+function showToast(t){ toast.textContent=t; toast.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toast.classList.remove('show'),3800); }
+let prayed = 0;   // intentions offered in the church: from the server when online, on this device when offline
+function renderBoard(){
+  const pool = net.online ? [...net.users.values()] : visitors;
+  const top = pool.filter(v=>v.coins>0).sort((a,b)=>b.coins-a.coins).slice(0,3);
+  const ol=$('boardList'); ol.textContent='';
+  for (const v of top){ const li=document.createElement('li'); const s=document.createElement('span'); s.textContent=v.coins; li.append(s, v.name); ol.append(li); }
+  $('prayN').textContent = prayed.toLocaleString('vi-VN'); $('prayCount').hidden = !prayed;
+  $('board').hidden = top.length===0 && !prayed;
+}
+renderBoard();
+const fmtTime = ms => new Date(ms).toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' });
+
+/* ---- offerings (symbolic, no payment) ---- */
+const GIFT = { rose:{ label:'Hoa hồng', verb:'dâng hoa hồng', coins:1, icon:'🌹' }, candle:{ label:'Thắp nến', verb:'thắp một ngọn nến', coins:5, icon:'🕯️' },
+  bouquet:{ label:'Bó hoa', verb:'dâng bó hoa', coins:20, icon:'💐' }, bell:{ label:'Đổ chuông', verb:'đổ chuông', coins:99, icon:'🔔' },
+  rosary:{ label:'Chuỗi Mân Côi', verb:'dâng một chục kinh Mân Côi', coins:20, icon:'📿' } };
+const PRAYERS = ['Lạy Chúa Giêsu, con tín thác vào Chúa','Kính mừng Maria đầy ơn phúc','Lạy Cha chúng con ở trên trời','Sáng danh Đức Chúa Cha và Đức Chúa Con và Đức Chúa Thánh Thần',
+  'Lạy Chúa, xin thương xót chúng con','Xin Chúa chúc lành cho gia đình con','Lạy Mẹ Maria, xin cầu cho chúng con','Lạy Chúa, con cảm tạ Chúa vì ngày hôm nay'];
+// spiritual bouquet points live on this device (localStorage), next to the saved name
+const POINTS_KEY = 'hoathieng', POINTS_MAX = 999999;
+function loadPoints(){ try { const n = parseInt(localStorage.getItem(POINTS_KEY), 10); return Number.isFinite(n) ? Math.max(0, Math.min(POINTS_MAX, n)) : 0; } catch(e){ return 0; } }
+function setCoins(v, total){
+  v.coins = total; if (v !== me) return;
+  $('meCoins').textContent = `· ${total.toLocaleString('vi-VN')} điểm`;
+  try { localStorage.setItem(POINTS_KEY, String(total)); } catch(e){}
+}
+// v: visitor (may have no seat when the church is full); total: v's points after this offering
+function offering(v, kind, coins, total, text, loud){
+  const G = GIFT[kind], big = coins >= 99;
+  setCoins(v, total); v.glow = 1; v.bow = 1;
+  if (v.seat){
+    const u = v.seat.scale*PS;
+    fx.push({ icon:G.icon, x:v.seat.x, y:v.seat.y-360*u, t:0, life: big?3.2:2.4, size: 120*u*(big?1.5:1) });
+    for (let i=0;i<(big?14:coins>=20?8:3);i++) floaters.push(petal(v.seat.x+(Math.random()-.5)*160*u, v.seat.y-200*u, -(60+Math.random()*80)));
+  }
+  if (kind==='candle') lightVotive();
+  // the big bell: petals fall in front of the altar
+  if (big){ bell(true); for (let i=0;i<26;i++){ const p = petal(SW/2+(Math.random()-.5)*520, 380+Math.random()*320, 24+Math.random()*40); p.life = 4.5; floaters.push(p); } }
+  feedAdd({ name:v.name, text:`${G.verb} (${coins} điểm)` + (text?` · "${text}"`:''), cls:'gift' + (v.isMe?' me':'') });
+  if (loud){ showToast(`${v.name} ${G.verb}` + (text?` — ${text}`:'')); ttsSpeak(`${v.name} ${G.verb}. ${text||''}`); }
+  renderBoard();
+}
+function petal(x, y, vy){ return { x, y, vx:(Math.random()-.5)*36, vy, t:0, life:2.5+Math.random(), s:9+Math.random()*7, c:pick(['#c8283c','#e04a5f','#f2a0b0','#f6efe4']) }; }
+
+/* ---- cầu nguyện cho…: lights rise for the souls, doves fly up for peace, stars drift to the cross for families ---- */
+const INTENT = { souls:{ label:'các linh hồn', count:9 }, peace:{ label:'hòa bình thế giới', count:9 }, family:{ label:'các gia đình', count:12 } };
+const PRAY_COINS = 10;
+const INTENT_VOW = {
+  souls:['Xin cho các linh hồn được nghỉ yên muôn đời','Lạy Chúa, xin cho ông bà cha mẹ chúng con được hưởng nhan thánh Chúa','Xin ánh sáng ngàn thu chiếu soi trên các linh hồn','Xin thương nhớ đến các linh hồn không ai nhớ đến'],
+  peace:['Lạy Chúa, xin hãy dùng con như khí cụ bình an của Chúa','Xin cho thế giới được hòa bình, cho người lầm than được an ủi','Xin cho những nơi chiến tranh sớm được bình yên'],
+  family:['Xin Thánh Gia Thất chúc lành cho mọi gia đình','Xin Chúa gìn giữ gia đình con trong yêu thương','Cầu cho người đau yếu được mau bình phục','Xin cho con cái biết vâng lời, cha mẹ được bình an'],
+};
+const critters = [];
+function makeCritter(kind, x, y, s, i){
+  const c = { kind, x:x+(Math.random()-.5)*90*s, y, x0:x, y0:y, s, t:-i*.16, phase:Math.random()*6.28 };
+  if (kind==='peace'){ c.vx = (Math.random()<.5?-1:1)*(70+Math.random()*170); c.vy = -(240+Math.random()*160); }
+  else if (kind==='souls'){ c.t = -i*.3; c.life = 4 + Math.random()*1.5; c.tx = ROSE.x + (Math.random()-.5)*260; c.ty = ROSE.y + (Math.random()-.5)*160; }
+  else { c.t = -i*.12; c.life = 2.6 + Math.random()*.8; c.tx = CRUCIFIX.x + (Math.random()-.5)*170; c.ty = CRUCIFIX.y - 40 + (Math.random()-.5)*200; }
+  return c;
+}
+// v: visitor (may have no seat); total: v's points after this prayer; churchTotal: intentions offered in the church so far
+function prayFor(v, kind, coins, total, churchTotal, text, loud){
+  const r = INTENT[kind];
+  setCoins(v, total); v.glow = 1; v.bow = 1;
+  prayed = churchTotal;
+  const x = v.seat ? v.x : SW/2, y = v.seat ? v.y-260*depthScale(v.y)*PS : FLOOR.yBot, s = v.seat ? depthScale(v.y) : .55;
+  for (let i=0;i<r.count;i++) critters.push(makeCritter(kind, x, y, s, i));
+  if (kind==='souls') lightVotive();
+  const what = `cầu nguyện cho ${r.label}`;
+  feedAdd({ name:v.name, text:`${what} (${coins} điểm)` + (text?` · "${text}"`:''), cls:'gift' + (v.isMe?' me':'') });
+  if (loud){ showToast(`${v.name} ${what}` + (text?` — ${text}`:'')); ttsSpeak(`${v.name} ${what}. ${text||''}`); }
+  renderBoard();
+}
+function drawCritters(dt, t){
+  for (let i=critters.length-1;i>=0;i--){
+    const c=critters[i]; c.t+=dt; if (c.t<0) continue;
+    if (c.kind==='peace'){
+      c.vy -= 40*dt; c.vx *= 1+dt*.4; c.x += c.vx*dt; c.y += c.vy*dt + Math.sin(c.t*5+c.phase)*30*dt;
+      if (c.y < -80 || c.x < -120 || c.x > SW+120){ critters.splice(i,1); continue; }
+      drawDove(c, 170*Math.max(.45, c.s)*Math.max(.55, 1-c.t*.12), t);
+    } else {
+      const k = c.t/c.life; if (k >= 1){ critters.splice(i,1); continue; }
+      const e = 1-Math.pow(1-k, 2);
+      c.x = lerp(c.x0, c.tx, e) + Math.sin(c.t*2.4+c.phase)*26*(1-k); c.y = lerp(c.y0, c.ty, e);
+      const a = Math.min(1, c.t*3, (1-k)*2.5);
+      ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=a;
+      if (c.kind==='souls'){
+        const r = 26*Math.max(.5, c.s*1.6), g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+        g.addColorStop(0, 'rgba(255,240,190,1)'); g.addColorStop(.3, 'rgba(255,190,90,.7)'); g.addColorStop(1, 'rgba(255,140,40,0)');
+        ctx.fillStyle=g; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 6.283); ctx.fill();
+      } else {
+        ctx.fillStyle='#ffe6a0'; ctx.translate(c.x, c.y); ctx.rotate(c.t*1.5+c.phase); star(ctx, 0, 0, 14*Math.max(.6, c.s*1.4)*(1+.25*Math.sin(c.t*9)));
+      }
+      ctx.restore();
+    }
+  }
+}
+function drawDove(c, sz, t){
+  const flap = Math.sin(t*15+c.phase);
+  ctx.save(); ctx.translate(c.x, c.y); if (c.vx<0) ctx.scale(-1,1);
+  ctx.shadowColor='rgba(255,235,190,.8)'; ctx.shadowBlur=14; ctx.fillStyle='#fbf8f2';
+  ctx.beginPath(); ctx.ellipse(0, 0, sz*.42, sz*.15, -.25, 0, 6.28); ctx.fill();                       // body
+  ctx.beginPath(); ctx.arc(sz*.38, -sz*.14, sz*.11, 0, 6.28); ctx.fill();                              // head
+  ctx.beginPath(); ctx.moveTo(-sz*.35, 0); ctx.lineTo(-sz*.64, -sz*.14); ctx.lineTo(-sz*.62, sz*.1); ctx.fill();   // tail
+  ctx.beginPath(); ctx.moveTo(sz*.12, -sz*.06);                                                        // wing, flapping
+  ctx.quadraticCurveTo(sz*.05, -sz*.7*flap, -sz*.3, -sz*.75*flap); ctx.quadraticCurveTo(-sz*.18, -sz*.2*flap, -sz*.22, 0); ctx.fill();
+  ctx.shadowBlur=0; ctx.fillStyle='#e0a050'; ctx.beginPath(); ctx.moveTo(sz*.47,-sz*.16); ctx.lineTo(sz*.58,-sz*.12); ctx.lineTo(sz*.47,-sz*.09); ctx.fill();   // beak
+  ctx.restore();
+}
+
+/* ==========================================================
+   Chat: one WebSocket to server/server.mjs (/ws). Without the server
+   (static hosting, file://) the church runs offline exactly as before.
+   ========================================================== */
+function setNet(state){
+  net.state = state;
+  for (const id of ['netDot','gateDot']) $(id).className = 'dot ' + state;
+  $('countChip').title = { online:'Đã kết nối trò chuyện', connecting:'Đang kết nối…', offline:'Ngoại tuyến' }[state];
+  $('gateStatus').textContent = state==='online' ? `Đã kết nối · ${net.count} người đang trong thánh đường`
+    : state==='connecting' ? 'Đang kết nối máy chủ trò chuyện…' : 'Ngoại tuyến: vẫn vào cầu nguyện được, tin nhắn chỉ hiện trên máy bạn.';
+  updateCount(); renderBoard();
+}
+function netConnect(){
+  clearTimeout(net.timer);
+  if (!/^https?:$/.test(location.protocol)) return setNet('offline');
+  let ws; try { ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws'); } catch(e){ return netRetry(); }
+  net.ws = ws; if (net.state!=='offline') setNet('connecting');
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } onNet(m); };
+  ws.onclose = e => {
+    const was = net.online;
+    net.ws = null; net.online = false; net.id = null; dropRemotes();
+    if (e.code === 4003){ showToast('Bạn đã bị ban quản trị tạm chặn khỏi trò chuyện.'); net.fails = 8; }
+    if (was && me) feedAdd({ text:'Mất kết nối máy chủ, đang thử kết nối lại…', cls:'note' });
+    setNet(net.fails >= 2 ? 'offline' : 'connecting'); netRetry();
+  };
+}
+function netRetry(){ net.fails++; clearTimeout(net.timer); net.timer = setTimeout(netConnect, Math.min(60000, 1000 * 2 ** Math.min(net.fails, 6))); }
+function netSend(m){ if (net.ws && net.ws.readyState===1){ net.ws.send(JSON.stringify(m)); return true; } return false; }
+function hello(){ if (me) netSend({ t:'hello', name:me.name, skin:me.skin, coins:me.coins }); }
+// reconnect right away when a phone comes back from sleep or the network returns
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && !net.ws && net.state!=='offline') { net.fails=0; netConnect(); } });
+addEventListener('online', ()=>{ if (!net.ws){ net.fails=0; netConnect(); } });
+
+function addRemote(u, instant){
+  if (net.users.has(u.id)) return;
+  if (!freeSeat()) evictDemo();
+  const v = freeSeat() ? addVisitor(u.name, u.skin, instant) : { name:u.name, skin:u.skin, coins:0, ghost:true };
+  v.coins = u.coins || 0; net.users.set(u.id, v);
+}
+function removeRemote(id){
+  const v = net.users.get(id); if (!v) return;
+  net.users.delete(id); if (v!==me) removeVisitor(v);
+  refillDemo(); renderBoard();
+}
+function dropRemotes(){ for (const v of net.users.values()) if (v!==me) removeVisitor(v); net.users.clear(); refillDemo(); }
+function showChat(m){
+  const v = net.users.get(m.id);
+  if (v && v.seat){ v.bubble = { text:m.text, until:performance.now()+6000 }; v.bow = .6; }
+  feedAdd({ name:m.name, text:m.text, cls: m.sys ? 'sys' : (m.id===net.id ? 'me' : ''), mid:m.mid });
+}
+function applyRoom(){
+  const r = net.room, inp = $('chatInput');
+  inp.disabled = !!r.locked;
+  inp.placeholder = r.locked ? 'Trò chuyện đang tạm khóa' : r.slowMode ? `Nhắn… (chế độ chậm ${r.slowMode} giây)` : 'Nhắn với cộng đoàn…';
+}
+function onNet(m){
+  switch (m.t){
+    case 'hi':
+      net.online = true; net.fails = 0; net.count = m.online|0; net.room = m.room || net.room; prayed = m.prayed|0;
+      setNet('online'); applyRoom(); if (me) hello(); break;
+    case 'count': net.count = m.online|0; setNet('online'); break;
+    case 'welcome':
+      net.id = m.id; if (me) net.users.set(m.id, me);
+      for (const u of m.users) if (u.id !== m.id) addRemote(u, true);
+      feed.textContent = '';
+      for (const h of m.history) showChat(h);
+      feedAdd({ text:`Bạn đã vào thánh đường · ${m.users.length} người đang trực tuyến.`, cls:'note' });
+      net.count = m.users.length; net.room = m.room || net.room; prayed = m.prayed|0; applyRoom(); setNet('online');
+      break;
+    case 'join':
+      if (m.u.id === net.id) break;
+      addRemote(m.u, false); renderBoard();
+      if (me) feedAdd({ text:`${m.u.name} đã vào thánh đường`, cls:'note' });
+      break;
+    case 'leave': removeRemote(m.id); break;
+    case 'chat': case 'announce':
+      showChat(m); if (m.t==='announce') showToast('📢 ' + m.text); break;
+    case 'gift': {
+      const mine = m.id === net.id, v = mine ? me : net.users.get(m.id);
+      if (v && GIFT[m.kind]) offering(v, m.kind, m.coins, m.total, m.text, mine || m.coins >= 20);
+      break;
+    }
+    case 'pray': {
+      const mine = m.id === net.id, v = mine ? me : net.users.get(m.id);
+      if (v && INTENT[m.kind]) prayFor(v, m.kind, m.coins, m.total, m.prayed|0, m.text, mine);
+      else { prayed = m.prayed|0; renderBoard(); }
+      break;
+    }
+    case 'del': { const el = feed.querySelector(`[data-mid="${+m.mid}"]`); if (el) el.remove(); break; }
+    case 'clear': feed.textContent=''; feedAdd({ text:'Ban quản trị đã dọn khung trò chuyện.', cls:'note' }); break;
+    case 'room': net.room = m.room; applyRoom(); break;
+    case 'err': showToast(m.msg + (m.until ? ` Hết hạn lúc ${fmtTime(m.until)}.` : '')); break;
+  }
+}
+
+/* ---- UI wiring ---- */
+let mySkin='man';
+$('skin').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; mySkin=b.dataset.skin; for (const x of e.currentTarget.children) x.setAttribute('aria-pressed', x===b); });
+const gate=$('gate'), input=$('nameInput');
+try { const s=localStorage.getItem('tenthanh'); if(s) input.value=s; } catch(e){}
+function setInHall(on){
+  gate.hidden = on; $('bottom').hidden = !on; $('meChip').hidden = !on;
+  $('brand').hidden = on ? !(SITE.logo || SITE.shortName) : true;
+  for (const id of ['mute','leave','nextTrack','tools']) $(id).hidden = !on;
+  showIntents(false); if (!on){ word.hidden = true; rosary.hidden = true; }
+}
+$('gateForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const name = input.value.replace(/\s+/g,' ').trim().slice(0,24); if(!name){ input.focus(); return; }
+  try{ localStorage.setItem('tenthanh',name); }catch(e){}
+  input.blur(); audioStart();
+  if (!freeSeat()) evictDemo();
+  me = freeSeat() ? addVisitor(name, mySkin, false, {isMe:true}) : { name, skin:mySkin, isMe:true, ghost:true, coins:0 };
+  setCoins(me, loadPoints());
+  if (me.ghost) showToast('Thánh đường đã kín chỗ ngồi, bạn vẫn trò chuyện cùng cộng đoàn được.');
+  $('meName').textContent = name; setInHall(true);
+  if (net.online) hello(); else feedAdd({ name, text:'đã vào thánh đường' });
+  ttsSpeak('Bình an của Chúa ở cùng '+name);
+  renderBoard();
+});
+$('gifts').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b||!me) return; const kind=b.dataset.kind;
+  if (kind==='pray') return showIntents($('intents').hidden);
+  const text=pick(PRAYERS);
+  if (net.online && net.id) netSend({ t:'gift', kind, text });
+  else offering(me, kind, GIFT[kind].coins, me.coins + GIFT[kind].coins, text, true);
+});
+function showIntents(on){ $('intents').hidden = !on; $('prayBtn').setAttribute('aria-expanded', on); }
+$('intents').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b||!me) return; const kind=b.dataset.kind, text=pick(INTENT_VOW[kind]);
+  showIntents(false);
+  if (net.online && net.id) netSend({ t:'pray', kind, text });
+  else prayFor(me, kind, PRAY_COINS, me.coins + PRAY_COINS, prayed + 1, text, true);
+});
+let offlineNoted = false;
+$('chatForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const inp=$('chatInput'), text=inp.value.replace(/\s+/g,' ').trim(); if(!text||!me) return;
+  if (net.online && net.id){ if (netSend({ t:'chat', text })) inp.value=''; return; }
+  feedAdd({ name:me.name, text, cls:'me' }); if (me.seat) me.bubble={ text, until:performance.now()+6000 };
+  inp.value='';
+  if (!offlineNoted){ offlineNoted=true; feedAdd({ text:'Đang ngoại tuyến: tin nhắn chỉ hiện trên máy của bạn.', cls:'note' }); }
+});
+$('chatInput').addEventListener('focus', ()=>$('ui').classList.add('typing'));
+$('chatInput').addEventListener('blur', ()=>$('ui').classList.remove('typing'));
+$('nextTrack').addEventListener('click', ()=>{ if(AC) playTrack(trackIdx+1); });
+$('mute').addEventListener('click', e=>{
+  muted=!muted; if(master) master.gain.value=muted?0:.8; if (muted) try{ speechSynthesis.cancel(); }catch(_){}
+  e.currentTarget.textContent=muted?'🔇':'🔊'; e.currentTarget.setAttribute('aria-pressed',muted);
+});
+$('leave').addEventListener('click', ()=>{
+  if (net.id){ netSend({ t:'bye' }); net.users.delete(net.id); net.id=null; }
+  removeVisitor(me); me=null; refillDemo(); setInHall(false); audioStop(); renderBoard();
+});
+canvas.addEventListener('pointerdown', ()=>{
+  if(!me||me.state!=='sit') return; const s=pick(PRAYERS), u=me.seat.scale*PS;
+  feedAdd({ name:me.name, text:s, cls:'me' }); me.bow=1;
+  critters.push(Object.assign(makeCritter('souls', me.x, me.y-260*u, me.seat.scale, 0), { t:0 }));
+});
+
+/* ---- user guide ---- */
+const help=$('help'); let helpReturn=null;
+function openHelp(){ helpReturn=document.activeElement; help.hidden=false; $('closeHelp').focus(); }
+function closeHelp(){ help.hidden=true; if (helpReturn && helpReturn.focus) helpReturn.focus(); }
+$('openHelp').addEventListener('click', openHelp);
+$('helpBtn').addEventListener('click', openHelp);
+$('closeHelp').addEventListener('click', closeHelp);
+help.addEventListener('click', e=>{ if (e.target===help) closeHelp(); });
+help.addEventListener('click', e=>{ const a=e.target.closest('a[href^="#h-"]'); if(!a) return; e.preventDefault(); const t=document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior:'smooth', block:'start' }); });
+addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (!help.hidden) closeHelp(); else if (!word.hidden) closeWord(); else if (!rosary.hidden) closeRosary(); else if (!$('intents').hidden){ showIntents(false); $('prayBtn').focus(); } });
+
+/* ---- Lời Chúa hôm nay: one verse per day, remembered on this device. For prayer and reflection, never as fortune-telling. ---- */
+const today = () => new Date().toLocaleDateString('sv');   // YYYY-MM-DD in local time
+// [theme, reference, verse, reflection, something to do today]
+const WORD = [
+  ['Bình an','Ga 14,27','Thầy để lại bình an cho anh em, Thầy ban cho anh em bình an của Thầy. Thầy ban cho anh em không theo kiểu thế gian. Lòng anh em đừng xao xuyến cũng đừng sợ hãi.','Bình an của Chúa không phải là cuộc sống không có sóng gió, nhưng là có Chúa ở cùng ngay giữa sóng gió.','Dành năm phút thinh lặng, phó thác cho Chúa điều đang làm bạn lo lắng nhất.'],
+  ['Nghỉ ngơi trong Chúa','Mt 11,28','Tất cả những ai đang vất vả mang gánh nặng nề, hãy đến cùng tôi, tôi sẽ cho anh em được nghỉ ngơi bồi dưỡng.','Chúa không hứa cất hết mọi gánh nặng, nhưng hứa mang cùng bạn.','Kể với Chúa gánh nặng lớn nhất của bạn trong một lời cầu nguyện ngắn, bằng lời của chính bạn.'],
+  ['Tin tưởng','Tv 23 (22),1','Chúa là mục tử chăn dắt tôi, tôi chẳng thiếu thốn gì.','Người mục tử biết tên từng con chiên. Bạn không bị lãng quên giữa đám đông.','Đọc chậm trọn Thánh vịnh 23 trước khi ngủ tối nay.'],
+  ['Sức mạnh','Pl 4,13','Với Đấng ban sức mạnh cho tôi, tôi chịu được hết.','Sức mạnh thật không đến từ việc mình giỏi giang, mà từ việc để Chúa nâng đỡ.','Làm việc khó nhất trong ngày với một lời nguyện tắt: "Lạy Chúa, xin ở cùng con."'],
+  ['Đừng sợ','Is 41,10','Đừng sợ, vì có Ta ở với ngươi; đừng nhớn nhác, vì Ta là Thiên Chúa của ngươi. Ta cho ngươi vững mạnh, Ta sẽ phù trợ ngươi.','Nỗi sợ thu hẹp lòng mình lại. Lời Chúa mở rộng nó ra.','Gọi tên một nỗi sợ của bạn và trao nó cho Chúa bằng một kinh Lạy Cha.'],
+  ['Phó thác','Mt 6,34','Vậy, anh em đừng lo lắng về ngày mai: ngày mai, cứ để ngày mai lo. Ngày nào có cái khổ của ngày ấy.','Chúa ban ơn cho hôm nay. Ơn cho ngày mai, Người sẽ ban vào ngày mai.','Sống trọn vẹn hôm nay: làm thật tốt một việc nhỏ đang ở trước mặt.'],
+  ['Đức mến','1 Cr 13,4','Đức mến thì nhẫn nhục, hiền hậu, không ghen tương, không vênh vang, không tự đắc.','Yêu thương được đo bằng sự kiên nhẫn trong những điều nhỏ mỗi ngày.','Kiên nhẫn lắng nghe trọn vẹn một người trong nhà mà không ngắt lời.'],
+  ['Cầu xin','Mt 7,7','Anh em cứ xin thì sẽ được, cứ tìm thì sẽ thấy, cứ gõ cửa thì sẽ mở ra cho.','Chúa muốn chúng ta đến với Người như con cái đến với cha mình, đơn sơ và tin tưởng.','Viết ra một điều bạn muốn xin Chúa, và cầu nguyện cho điều đó mỗi tối trong tuần này.'],
+  ['Tình yêu Thiên Chúa','Ga 3,16','Thiên Chúa yêu thế gian đến nỗi đã ban Con Một, để ai tin vào Con của Người thì khỏi phải chết, nhưng được sống muôn đời.','Trước khi bạn làm được gì, bạn đã được yêu.','Nhìn lên Thánh Giá một lúc và nói: "Lạy Chúa, con cảm tạ Chúa đã yêu con."'],
+  ['Hy vọng','Gr 29,11','Chính Ta biết các kế hoạch Ta định làm cho các ngươi, đó là kế hoạch thịnh đạt chứ không phải tai họa, để cho các ngươi được một tương lai và một niềm hy vọng.','Có những ngày ta chưa hiểu, nhưng Chúa vẫn đang dệt nên điều tốt lành.','Nhớ lại một lần Chúa đã đưa bạn qua thử thách, và tạ ơn Người.'],
+  ['Hòa bình','Mt 5,9','Phúc thay ai xây dựng hòa bình, vì họ sẽ được gọi là con Thiên Chúa.','Hòa bình thế giới bắt đầu từ một lời nói hiền trong gia đình.','Làm hòa với một người bạn đang giận, hoặc gửi một lời hỏi thăm.'],
+  ['Lòng nhân từ','Lc 6,36','Anh em hãy có lòng nhân từ, như Cha anh em là Đấng nhân từ.','Ta được thương xót rất nhiều, nên cũng được mời gọi thương xót.','Làm một việc tốt âm thầm cho người cần giúp đỡ, không để ai biết.'],
+  ['Yêu thương nhau','Ga 15,12','Đây là điều răn của Thầy: anh em hãy yêu thương nhau như Thầy đã yêu thương anh em.','"Như Thầy đã yêu": không điều kiện, đến cùng, và trước tiên.','Nói một lời cảm ơn hoặc khích lệ chân thành với người bạn gặp hôm nay.'],
+  ['Không gì là không thể','Lc 1,37','Vì đối với Thiên Chúa, không có gì là không thể làm được.','Như Đức Maria, ta được mời thưa "Xin vâng" cả khi chưa thấy hết con đường.','Đọc một kinh Kính Mừng, xin Mẹ dạy bạn biết tin tưởng.'],
+  ['Mọi sự sinh ích','Rm 8,28','Chúng ta biết rằng: Thiên Chúa làm cho mọi sự đều sinh lợi ích cho những ai yêu mến Người.','Ngay cả điều đau buồn, trong tay Chúa, cũng có thể trở thành ơn lành.','Dâng cho Chúa một điều không như ý hôm nay, thay vì than phiền.'],
+  ['Ánh sáng','Ga 8,12','Tôi là ánh sáng thế gian. Ai theo tôi, sẽ không phải đi trong bóng tối, nhưng sẽ nhận được ánh sáng đem lại sự sống.','Khi theo Chúa, ta không cần thấy cả quãng đường, chỉ cần thấy bước kế tiếp.','Trước khi quyết định một việc hôm nay, dừng lại hỏi: "Chúa muốn con làm gì?"'],
+  ['Chúa ở cùng','Mt 28,20','Và đây, Thầy ở cùng anh em mọi ngày cho đến tận thế.','Không có ngày nào bạn phải đi một mình.','Ghé nhà thờ viếng Thánh Thể, hoặc thinh lặng một phút nhớ rằng Chúa đang ở bên.'],
+  ['Tạ ơn','1 Tx 5,16-18','Anh em hãy vui mừng luôn mãi và cầu nguyện không ngừng. Hãy tạ ơn trong mọi hoàn cảnh.','Lòng biết ơn biến điều mình có thành đủ.','Tối nay, kể ra ba điều bạn muốn tạ ơn Chúa trong ngày.'],
+  ['Can đảm','Tv 27 (26),1','Chúa là nguồn ánh sáng và ơn cứu độ của tôi, tôi còn sợ người nào?','Can đảm không phải là không sợ, mà là tin Chúa lớn hơn nỗi sợ.','Làm một việc tốt mà bạn đã ngại ngần bấy lâu.'],
+  ['Tha thứ','Mt 6,14','Thật vậy, nếu anh em tha lỗi cho người ta, thì Cha anh em trên trời cũng sẽ tha thứ cho anh em.','Tha thứ không xóa quá khứ, nhưng mở ra tương lai.','Cầu nguyện cho một người đã làm bạn tổn thương, xin Chúa chúc lành cho họ.'],
+  ['Phục vụ','Mc 10,45','Vì Con Người đến không phải để được người ta phục vụ, nhưng là để phục vụ và hiến dâng mạng sống làm giá chuộc muôn người.','Người lớn nhất là người biết cúi xuống phục vụ.','Giúp một việc nhà hay một việc chung mà không ai nhờ.'],
+  ['Thiên Chúa là tình yêu','1 Ga 4,8','Ai không yêu thương thì không biết Thiên Chúa, vì Thiên Chúa là tình yêu.','Mỗi lần yêu thương thật lòng, ta đến gần Thiên Chúa hơn.','Dành thời gian trọn vẹn cho gia đình trong bữa ăn hôm nay, cất điện thoại đi.'],
+  ['Hiền hậu và khiêm nhường','Mt 11,29','Anh em hãy mang lấy ách của tôi, và hãy học với tôi, vì tôi có lòng hiền hậu và khiêm nhường.','Hiền hậu không phải yếu đuối, mà là sức mạnh đã được thuần hóa bởi tình yêu.','Khi muốn nói lời nặng, hãy dừng lại hít thở và chọn lời hiền.'],
+  ['Lời Chúa soi đường','Tv 119 (118),105','Lời Chúa là ngọn đèn soi cho con bước, là ánh sáng chỉ đường con đi.','Lời Chúa không chỉ để đọc, mà để sống.','Đọc bài Tin Mừng của Thánh lễ hôm nay và giữ lại một câu trong lòng.'],
+];
+const WORD_KEY = 'loichua';
+function savedWord(){ try { const q = JSON.parse(localStorage.getItem(WORD_KEY)); return q && q.day===today() && WORD[q.n-1] ? q : null; } catch(e){ return null; } }
+function storeWord(q){ try { localStorage.setItem(WORD_KEY, JSON.stringify(q)); } catch(e){} }
+const word=$('word'), book=$('book'); let wordReturn=null, wordTimer=null;
+function openWord(){
+  wordReturn=document.activeElement; word.hidden=false;
+  const q=savedWord();
+  if (q) showWord(q, true);
+  else if (!wordTimer){ book.classList.remove('turning','glow'); word.classList.remove('done'); $('wStart').hidden=false; $('wResult').hidden=true; $('openBook').disabled=false; }
+  (q ? $('closeWord') : $('openBook')).focus();
+}
+function closeWord(){ word.hidden=true; if (wordReturn && wordReturn.focus) wordReturn.focus(); }
+function showWord(q, again){
+  const [theme, ref, text, reflect, action] = WORD[q.n-1];
+  book.classList.add('glow'); word.classList.add('done');
+  $('wStart').hidden=true; $('wResult').hidden=false;
+  $('vTheme').textContent=theme; $('vText').textContent=`“${text}”`; $('vRef').textContent=ref;
+  $('vReflect').textContent=reflect; $('vAction').textContent=action;
+  $('vAgain').hidden=!again;
+  $('shareWord').disabled=!!q.shared; $('shareWord').textContent = q.shared ? 'Đã chia sẻ với cộng đoàn' : 'Chia sẻ với cộng đoàn';
+}
+$('wordBtn').addEventListener('click', openWord);
+$('closeWord').addEventListener('click', closeWord);
+word.addEventListener('click', e=>{ if (e.target===word) closeWord(); });
+$('openBook').addEventListener('click', e=>{
+  e.currentTarget.disabled=true; book.classList.add('turning'); pageSound();
+  wordTimer = setTimeout(()=>{ book.classList.remove('turning'); book.classList.add('glow'); wordTimer = setTimeout(receiveWord, 700); }, 1700);
+});
+function receiveWord(){
+  wordTimer = null;
+  const q = { day:today(), n: 1 + crypto.getRandomValues(new Uint32Array(1))[0] % WORD.length };
+  storeWord(q); showWord(q, false); bell(false);
+  const [theme, ref, text] = WORD[q.n-1];
+  ttsSpeak(`${text}`);
+  if (me){
+    feedAdd({ name:me.name, text:`nhận Lời Chúa hôm nay (${ref}) · ${theme}`, cls:'me' });
+    me.bow=1; me.glow=1;
+    if (me.seat){ const u = me.seat.scale*PS; fx.push({ icon:'📖', x:me.x, y:me.y-360*u, t:0, life:2.8, size:130*u }); }
+  }
+}
+$('shareWord').addEventListener('click', ()=>{
+  const q=savedWord(); if (!q || q.shared || !me) return;
+  const [, ref, verse] = WORD[q.n-1], head = `📖 Lời Chúa hôm nay của tôi (${ref}): "`;
+  const body = verse.length + head.length + 1 > 200 ? verse.slice(0, 200 - head.length - 2).trimEnd() + '…' : verse, text = head + body + '"';
+  if (net.online && net.id){ if (!netSend({ t:'chat', text })) return; }
+  else feedAdd({ name:me.name, text, cls:'me' });
+  q.shared=true; storeWord(q); showWord(q, false);
+});
+
+/* ---- lần hạt Mân Côi: one decade = Lạy Cha, 10 Kính Mừng, Sáng Danh; mysteries follow the day of the week ---- */
+const PRAYER_TEXT = {
+  father:['Kinh Lạy Cha','Lạy Cha chúng con ở trên trời, chúng con nguyện danh Cha cả sáng, nước Cha trị đến, ý Cha thể hiện dưới đất cũng như trên trời. Xin Cha cho chúng con hôm nay lương thực hằng ngày, và tha nợ chúng con như chúng con cũng tha kẻ có nợ chúng con. Xin chớ để chúng con sa chước cám dỗ, nhưng cứu chúng con cho khỏi sự dữ. Amen.'],
+  hail:['Kinh Kính Mừng','Kính mừng Maria đầy ơn phúc, Đức Chúa Trời ở cùng Bà, Bà có phúc lạ hơn mọi người nữ, và Giêsu con lòng Bà gồm phúc lạ. Thánh Maria Đức Mẹ Chúa Trời, cầu cho chúng con là kẻ có tội, khi nay và trong giờ lâm tử. Amen.'],
+  glory:['Kinh Sáng Danh','Sáng danh Đức Chúa Cha và Đức Chúa Con và Đức Chúa Thánh Thần. Như đã có trước vô cùng và bây giờ và hằng có và đời đời chẳng cùng. Amen.'],
+};
+const MYSTERIES = {
+  joy:['Năm Sự Vui',['Thiên Thần truyền tin cho Đức Bà chịu thai','Đức Bà đi viếng bà thánh Isave','Đức Bà sinh Đức Chúa Giêsu nơi hang đá','Đức Bà dâng Đức Chúa Giêsu trong đền thánh','Đức Bà tìm được Đức Chúa Giêsu trong đền thánh']],
+  sorrow:['Năm Sự Thương',['Đức Chúa Giêsu lo buồn đổ mồ hôi máu','Đức Chúa Giêsu chịu đánh đòn','Đức Chúa Giêsu chịu đội mão gai','Đức Chúa Giêsu vác cây Thánh Giá','Đức Chúa Giêsu chịu chết trên cây Thánh Giá']],
+  glory:['Năm Sự Mừng',['Đức Chúa Giêsu sống lại','Đức Chúa Giêsu lên trời','Đức Chúa Thánh Thần hiện xuống','Đức Chúa Trời cho Đức Bà lên trời','Đức Chúa Trời thưởng Đức Bà trên trời']],
+  light:['Năm Sự Sáng',['Đức Chúa Giêsu chịu phép rửa tại sông Giođan','Đức Chúa Giêsu dự tiệc cưới Cana','Đức Chúa Giêsu rao giảng Nước Trời và kêu gọi sám hối','Đức Chúa Giêsu biến hình trên núi','Đức Chúa Giêsu lập Bí tích Thánh Thể']],
+};
+const DAY_SET = ['glory','joy','sorrow','glory','light','sorrow','joy'];   // Sunday … Saturday
+const DAY_NAMES = ['Chúa nhật','thứ Hai','thứ Ba','thứ Tư','thứ Năm','thứ Sáu','thứ Bảy'];
+const ORD = ['thứ nhất','thứ hai','thứ ba','thứ tư','thứ năm'];
+const BEADS = 12, ROSARY_KEY = 'lanhat';
+const beadKind = i => i===0 ? 'father' : i===BEADS-1 ? 'glory' : 'hail';
+const rosary=$('rosary'); let rosaryReturn=null, rs=null;
+function loadRosary(){
+  try { const r = JSON.parse(localStorage.getItem(ROSARY_KEY)); if (r && r.day===today()) return r; } catch(e){}
+  return { day:today(), set:DAY_SET[new Date().getDay()], decade:0, bead:0 };
+}
+function saveRosary(){ try { localStorage.setItem(ROSARY_KEY, JSON.stringify(rs)); } catch(e){} }
+(function buildBeads(){
+  const box=$('beads'), cross=document.createElement('span'); cross.className='cross'; cross.textContent='✝'; box.append(cross);
+  for (let i=0;i<BEADS;i++){ const b=document.createElement('span'); if (beadKind(i)!=='hail') b.className='big'; box.append(b); }
+})();
+function renderRosary(){
+  const [setName, list] = MYSTERIES[rs.set], done = rs.decade >= 5;
+  $('rSet').textContent = `${setName} · ${DAY_NAMES[new Date().getDay()]}`;
+  $('rMystery').textContent = done ? 'Tạ ơn Chúa' : `Mầu nhiệm ${ORD[rs.decade]}: ${list[rs.decade]}`;
+  [...$('decades').children].forEach((d, i) => d.className = i < rs.decade ? 'done' : i===rs.decade ? 'cur' : '');
+  [...$('beads').children].slice(1).forEach((b, i) => { b.classList.toggle('done', done || i < rs.bead); b.classList.toggle('cur', !done && i===rs.bead); });
+  $('rPraying').hidden = done; $('rDone').hidden = !done;
+  if (!done){ const [name, text] = PRAYER_TEXT[beadKind(rs.bead)]; const n = rs.bead>=1 && rs.bead<=10 ? ` (${rs.bead}/10)` : ''; $('rName').textContent = name + n; $('rText').textContent = text; }
+}
+function openRosary(){ rosaryReturn=document.activeElement; rs = loadRosary(); rosary.hidden=false; renderRosary(); ($('rPraying').hidden ? $('rRestart') : $('rNext')).focus(); }
+function closeRosary(){ rosary.hidden=true; if (rosaryReturn && rosaryReturn.focus) rosaryReturn.focus(); }
+$('rosaryBtn').addEventListener('click', openRosary);
+$('closeRosary').addEventListener('click', closeRosary);
+rosary.addEventListener('click', e=>{ if (e.target===rosary) closeRosary(); });
+$('rNext').addEventListener('click', ()=>{
+  if (!rs || rs.decade >= 5) return;
+  if (me && me.seat) me.bow = .7;
+  if (++rs.bead < BEADS){ saveRosary(); renderRosary(); return; }
+  // a decade is finished: offer it in the church
+  const [, list] = MYSTERIES[rs.set], text = `Mầu nhiệm ${ORD[rs.decade]}: ${list[rs.decade]}`;
+  rs.bead = 0; rs.decade++; saveRosary(); renderRosary(); bell(false);
+  if (me){ if (net.online && net.id) netSend({ t:'gift', kind:'rosary', text }); else offering(me, 'rosary', GIFT.rosary.coins, me.coins + GIFT.rosary.coins, text, false); }
+  if (rs.decade >= 5){ showToast('Đã lần xong năm chục kinh Mân Côi. Xin Đức Mẹ cầu bầu cho bạn.'); $('rRestart').focus(); }
+});
+$('rRestart').addEventListener('click', ()=>{ rs = { day:today(), set:DAY_SET[new Date().getDay()], decade:0, bead:0 }; saveRosary(); renderRosary(); $('rNext').focus(); });
+
+/* ---- phones: keep the controls above the on-screen keyboard ---- */
+const vv = window.visualViewport;
+function syncViewport(){
+  if (!vv) return; const r=document.documentElement.style;
+  if (vv.scale > 1.01){ r.removeProperty('--vvH'); r.removeProperty('--vvTop'); return; }   // user is pinch-zooming
+  r.setProperty('--vvH', vv.height+'px'); r.setProperty('--vvTop', vv.offsetTop+'px');
+}
+if (vv){ vv.addEventListener('resize', syncViewport); vv.addEventListener('scroll', syncViewport); syncViewport(); }
+
+// offline only: the decorative congregation prays, makes small offerings and now and then offers an intention
+setInterval(()=>{ if (net.online || visitors.length<2) return; const v=pick(visitors); if (v===me) return;
+  const roll=Math.random();
+  if (roll<.05){ const kind=pick(Object.keys(INTENT)); prayFor(v, kind, PRAY_COINS, v.coins+PRAY_COINS, prayed+1, '', false); }
+  else if (roll<.3){ const kind=pick(['rose','rose','candle','bouquet']); offering(v, kind, GIFT[kind].coins, v.coins+GIFT[kind].coins, '', false); }
+  else { feedAdd({ name:v.name, text:pick(PRAYERS) }); v.bow=1; }
+}, 4200);
+
+setNet('connecting'); netConnect();
+
+/* ---- render ---- */
+let last=performance.now();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){ const r=canvas.getBoundingClientRect(); const dpr=Math.min(devicePixelRatio,2); const w=Math.round(r.width*dpr), h=Math.round(r.height*dpr); if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; } ctx.setTransform(w/SW,0,0,h/SH,0,0); }
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function nameTag(text, x, y, s, isMe){
+  ctx.font = `600 ${Math.round(26*s+8)}px "Noto Serif", Georgia, serif`; const w=ctx.measureText(text).width+16, h=30*s+10;
+  ctx.fillStyle = isMe?'rgba(138,34,52,.88)':'rgba(14,11,20,.62)'; roundRect(x-w/2, y-h/2, w, h, h/2); ctx.fill();
+  if (isMe){ ctx.strokeStyle='rgba(224,182,90,.9)'; ctx.lineWidth=2; ctx.stroke(); }
+  ctx.fillStyle='#f1ead8'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(text, x, y+1);
+}
+function bubble(text, x, y, s){
+  const fs=Math.round(24*s+12); ctx.font=`500 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`;
+  let t=text; while (ctx.measureText(t).width>380 && t.length>4) t=t.slice(0,-2); if (t!==text) t=t.trimEnd()+'…';
+  const w=ctx.measureText(t).width+fs*1.1, h=fs*1.6, bx=Math.max(8, Math.min(SW-8-w, x-w/2));
+  ctx.fillStyle='rgba(255,250,240,.95)'; roundRect(bx, y-h, w, h, fs*.5); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x-8,y); ctx.lineTo(x+8,y); ctx.lineTo(x,y+10); ctx.fill();
+  ctx.fillStyle='#2a1a28'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t, bx+w/2, y-h/2+1);
+}
+function flame(x, y, s, t, seed){
+  const f = 1 + .12*Math.sin(t*11+seed) + .08*Math.sin(t*17.3+seed*2);
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 34*s*f); g.addColorStop(0, 'rgba(255,200,110,.55)'); g.addColorStop(1, 'rgba(255,140,40,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 34*s*f, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.ellipse(x, y-2*s, 3.6*s, 9*s*f, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#fff6dc'; ctx.beginPath(); ctx.ellipse(x, y, 1.8*s, 4.5*s, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+function drawVotives(t){
+  const dx = (VOTIVE.x1-VOTIVE.x0)/(VOTIVE.cols-1);
+  for (const c of votives){
+    const r = Math.floor(c.slot/VOTIVE.cols), col = c.slot%VOTIVE.cols, x = VOTIVE.x0 - r*6 + col*(dx + r*12/(VOTIVE.cols-1)), y = VOTIVE.y0 + r*24;
+    ctx.fillStyle = '#b8283c'; ctx.fillRect(x-6, y-12, 12, 13); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x-5, y-12, 3, 12);
+    flame(x, y-17, 1 + Math.max(0, 1-c.t*.6)*1.5, t, c.slot);
+  }
+}
+// one pew: the backrest is drawn after the people sitting in it, so it hides everything below their shoulders
+function drawPew(p){
+  const u = p.u, top = p.y - 135*u, bot = p.y + 14*u;
+  for (const side of [-1, 1]){
+    const a = SW/2 + side*p.inner, b = SW/2 + side*p.outer, x = Math.min(a, b), w = Math.abs(b-a);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, bot, w, 20*u);
+    ctx.fillStyle = '#3b2416'; ctx.fillRect(x, top, w, bot-top);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let i=1;i<4;i++) ctx.fillRect(x, top + (bot-top)*i/4, w, 2*u);
+    ctx.fillStyle = '#6e4529'; ctx.fillRect(x-4*u, top-10*u, w+8*u, 14*u);
+    ctx.fillStyle = 'rgba(255,220,170,.18)'; ctx.fillRect(x-4*u, top-10*u, w+8*u, 3*u);
+    ctx.fillStyle = '#4f301d'; roundRect(a - (side<0 ? 16*u : 0), top-34*u, 16*u, bot-top+34*u, 6*u); ctx.fill();   // carved end on the aisle
+  }
+}
+// one person seen from behind. p: 0 standing … 1 seated; walk: walking phase; bow: 0..1 head bowed in prayer
+function drawPerson(v, u, p, walk, bow){
+  const L = LOOKS[v.skin] || LOOKS.man, k = L.small ? .78 : 1;
+  ctx.save(); ctx.scale(u*k, u*k);
+  const sh = lerp(-300, -255, p) + 6*bow, hip = lerp(-150, -110, p), hc = sh - 40 + 16*bow;
+  if (p < 1){                                                                // legs, only while standing / walking
+    ctx.save(); ctx.globalAlpha *= 1-p;
+    for (const side of [-1, 1]){
+      const sw = Math.sin(walk + (side<0 ? 0 : Math.PI)), lift = Math.max(0, sw)*14;
+      ctx.fillStyle = L.legs; roundRect(side*18-13 + sw*4, hip, 26, -hip - lift, 10); ctx.fill();
+      ctx.fillStyle = '#1a1416'; roundRect(side*18-14 + sw*4, -16 - lift, 28, 16, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  if (v.skin==='woman' && p < 1){ ctx.fillStyle = v.color; ctx.beginPath(); ctx.moveTo(-40, hip-10); ctx.lineTo(40, hip-10); ctx.lineTo(34, hip+110); ctx.lineTo(-34, hip+110); ctx.closePath(); ctx.fill(); }   // áo dài back panel
+  // torso + arms
+  ctx.fillStyle = v.color;
+  ctx.beginPath(); ctx.moveTo(-50, hip); ctx.lineTo(-58, sh+26); ctx.quadraticCurveTo(-58, sh, -30, sh-2); ctx.lineTo(30, sh-2); ctx.quadraticCurveTo(58, sh, 58, sh+26); ctx.lineTo(50, hip); ctx.closePath(); ctx.fill();
+  const shade = ctx.createLinearGradient(-58, 0, 58, 0); shade.addColorStop(0, 'rgba(0,0,0,.4)'); shade.addColorStop(.3, 'rgba(0,0,0,0)'); shade.addColorStop(.7, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,.45)');
+  ctx.fillStyle = shade; ctx.fill();
+  // head and hair / veil
+  ctx.fillStyle = '#d6a47e'; ctx.fillRect(-10, sh-16, 20, 18);
+  if (L.veil){
+    if (v.skin==='granny'){ ctx.fillStyle = L.hair; ctx.beginPath(); ctx.arc(0, hc, 30, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = L.veil; ctx.beginPath(); ctx.moveTo(-36, hc+2); ctx.arc(0, hc, 36, Math.PI, 0);
+    const end = v.skin==='nun' ? sh+120 : sh+30;
+    ctx.lineTo(54, end); ctx.quadraticCurveTo(0, end+18, -54, end); ctx.closePath(); ctx.fill();
+    if (v.skin==='granny'){ ctx.strokeStyle = 'rgba(200,190,170,.8)'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(54, end); ctx.quadraticCurveTo(0, end+18, -54, end); ctx.stroke(); ctx.setLineDash([]); }
+    else { ctx.strokeStyle = '#f2efe6'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, hc, 34, Math.PI*1.1, Math.PI*1.9); ctx.stroke(); }
+  } else {
+    ctx.fillStyle = '#d6a47e'; for (const s of [-1, 1]){ ctx.beginPath(); ctx.ellipse(s*29, hc+4, 6, 9, 0, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = L.hair; ctx.beginPath(); ctx.arc(0, hc-1, 31, 0, 6.283); ctx.fill();
+    if (L.long){ roundRect(-27, hc, 54, sh+92-hc, 22); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(-4, hc-28, 4, sh+80-hc); }
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.beginPath(); ctx.arc(-9, hc-12, 13, 0, 6.283); ctx.fill();
+  ctx.restore();
+  return (36 - hc) * u * k;                                                 // height of the head top above the feet / seat
+}
+// optional site banner (SITE.banner): fades in over the church for ~7 s every 5–10 minutes
+let bannerNext=0, bannerAt=0;
+function drawBanner(now){
+  if (!SITE.banner) return;
+  if (!bannerNext) bannerNext = now + 3e5 + Math.random()*3e5;
+  if (now > bannerNext){ bannerAt = now; bannerNext = now + 3e5 + Math.random()*3e5; }
+  const e=(now-bannerAt)/1000; if (!bannerAt || e>7) return;
+  ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,e*1.6,(7-e)*1.6)); ctx.font='600 30px "Noto Serif",Georgia,serif';
+  const w=Math.min(SW-80, ctx.measureText(SITE.banner).width+60), y=1090;
+  ctx.fillStyle='rgba(26,18,40,.9)'; roundRect(SW/2-w/2,y,w,54,27); ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle='rgba(224,182,90,.9)'; ctx.stroke();
+  ctx.fillStyle='#ffd98a'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(SITE.banner, SW/2, y+28, SW-120); ctx.restore();
+}
+function tick(now){
+  requestAnimationFrame(tick); resize();
+  const dt=Math.min((now-last)/1000,.05); last=now; const t=now/1000;
+  ctx.drawImage(bg, 0, 0);
+  // light from the rose window falling across the nave
+  haloPulse=Math.max(0,haloPulse-dt*.45);
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  for (let i=0;i<3;i++){
+    ctx.globalAlpha = .035 + .02*Math.sin(t*.4+i*2) + haloPulse*.03;
+    const g = ctx.createLinearGradient(0, ROSE.y, 0, 1500); g.addColorStop(0, '#ffe2a8'); g.addColorStop(1, 'rgba(255,226,168,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ROSE.x-60+i*40, ROSE.y); ctx.lineTo(ROSE.x-20+i*40, ROSE.y); ctx.lineTo(ROSE.x-160+i*190, 1500); ctx.lineTo(ROSE.x-300+i*190, 1500); ctx.closePath(); ctx.fill();
+  }
+  // glow around the rose window and the crucifix (pulses with the bell)
+  ctx.globalAlpha = .28 + .06*Math.sin(t*1.1) + haloPulse*.4;
+  let g = ctx.createRadialGradient(ROSE.x, ROSE.y, ROSE.r*.5, ROSE.x, ROSE.y, ROSE.r*1.8); g.addColorStop(0, 'rgba(255,220,160,.6)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = g; ctx.fillRect(ROSE.x-ROSE.r*2, ROSE.y-ROSE.r*2, ROSE.r*4, ROSE.r*4);
+  ctx.globalAlpha = .18 + .05*Math.sin(t*.9) + haloPulse*.45;
+  g = ctx.createRadialGradient(CRUCIFIX.x, CRUCIFIX.y-60, 20, CRUCIFIX.x, CRUCIFIX.y-60, 260); g.addColorStop(0, 'rgba(255,230,170,.8)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = g; ctx.fillRect(CRUCIFIX.x-270, CRUCIFIX.y-330, 540, 540);
+  ctx.globalAlpha = .7 + .3*Math.sin(t*3.1)*Math.sin(t*4.7);                   // sanctuary lamp
+  g = ctx.createRadialGradient(700, 748, 0, 700, 748, 40); g.addColorStop(0, 'rgba(255,80,60,.9)'); g.addColorStop(1, 'rgba(255,40,30,0)');
+  ctx.fillStyle = g; ctx.fillRect(660, 708, 80, 80);
+  ctx.restore();
+  ALTAR_CANDLES.forEach((c, i) => flame(c.x, c.y-16, 1.6, t, i*1.7));
+  for (const c of votives) c.t += dt;
+  drawVotives(t);
+  // people and pews, back to front: a pew is drawn just after the row of people sitting in it
+  const order = [...visitors.map(v => ({ y:v.y, v })), ...pews.map(p => ({ y:p.y+.5, p }))].sort((a,b)=>a.y-b.y), tags=[];
+  for (const it of order){
+    if (it.p){ drawPew(it.p); continue; }
+    const v = it.v;
+    if (v.state==='walk'){
+      // walk up the aisle first, then step sideways into the row; speed in stage px/s scales with depth
+      const sp = (150+170*Math.max(0,Math.min(1.4,depthOf(v.y))))*dt;
+      const dx=v.seat.x-v.x, dy=v.seat.y-v.y;
+      if (Math.abs(dy)>3){ v.y += Math.max(-sp, Math.min(sp, dy)); v.x += (SW/2-v.x)*Math.min(1,dt*6); }
+      else v.x += Math.max(-sp, Math.min(sp, dx));
+      v.walkPh += dt*9;
+      if (Math.abs(v.x-v.seat.x)<2 && Math.abs(v.y-v.seat.y)<3){ v.x=v.seat.x; v.y=v.seat.y; v.state='sitting'; }
+    } else if (v.state==='sitting'){
+      v.sitP = Math.min(1, v.sitP + dt*1.6);
+      if (v.sitP >= 1){ v.state='sit'; if (v.isMe) showToast('Đã vào chỗ. Bình an của Chúa ở cùng bạn.'); }
+    }
+    v.fade = Math.min(1, v.fade + dt*2);
+    const u = Math.max(.2, Math.min(.75, v.state==='walk' ? depthScale(v.y) : v.seat.scale)) * PS;
+    v.bow = Math.max(0, v.bow - dt*.6); v.glow = Math.max(0, v.glow - dt*.5);
+    const breathe = (reduce||v.state!=='sit') ? 0 : Math.sin(t*1.1+v.phase)*2*u;
+    if (v.glow>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=v.glow*.7; const gg=ctx.createRadialGradient(v.x,v.y-230*u,10,v.x,v.y-230*u,170*u); gg.addColorStop(0,'rgba(255,215,140,.9)'); gg.addColorStop(1,'rgba(255,170,80,0)'); ctx.fillStyle=gg; ctx.fillRect(v.x-200*u,v.y-420*u,400*u,380*u); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha = v.fade; ctx.translate(v.x, v.y + breathe);
+    const head = drawPerson(v, u, v.sitP, v.walkPh, Math.sin(Math.min(1, v.bow)*Math.PI));
+    ctx.restore();
+    const tagY = v.y - head - 22*u;
+    tags.push([v, tagY, u]);
+  }
+  // name tags and speech bubbles on top of everything
+  const bubbles = [];
+  for (const [v, tagY, u] of tags){
+    const s = u/PS;
+    if (!(v.demo && net.online)) nameTag(v.name, v.x, tagY, s, v.isMe);
+    if (v.bubble && now < v.bubble.until) bubbles.push([v.bubble.text, v.x, tagY - (30*s+10)/2 - 6, s]); else v.bubble = null;
+  }
+  for (const b of bubbles) bubble(...b);
+  // offering icons rising over the giver
+  ctx.textAlign='center'; ctx.textBaseline='bottom';
+  for (let i=fx.length-1;i>=0;i--){ const f=fx[i]; f.t+=dt; const k=f.t/f.life; if(k>=1){ fx.splice(i,1); continue; }
+    const pop=Math.min(1,f.t*4), ease=1-Math.pow(1-pop,3);
+    ctx.save(); ctx.globalAlpha = k<.75?1:(1-k)/.25; ctx.font = `${Math.round(f.size*(.6+.4*ease))}px ${EMOJI_FONT}`; ctx.fillText(f.icon, f.x, f.y - k*160); ctx.restore();
+  }
+  // rose petals
+  for (let i=floaters.length-1;i>=0;i--){ const p=floaters[i]; p.t+=dt; if(p.t>p.life){ floaters.splice(i,1); continue; }
+    p.x+=p.vx*dt+Math.sin(p.t*3+i)*20*dt; p.y+=p.vy*dt; ctx.save(); ctx.globalAlpha=Math.min(1,(p.life-p.t)); ctx.translate(p.x,p.y); ctx.rotate(Math.sin(p.t*2+i)*.9+i);
+    ctx.fillStyle=p.c; ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s*.6, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
+  drawCritters(dt, t);
+  drawBanner(now);
+}
+requestAnimationFrame(tick);
+</script>
+
+</body>
+</html>

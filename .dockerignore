@@ -7,3 +7,5 @@ libraries
 sourcecodes/live
 sourcecodes/docs
 sourcecodes/deploy
+.next
+out
