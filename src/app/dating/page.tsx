@@ -65,7 +65,7 @@ export default function DatingPage() {
       <Scene ref={scene} config={DATING} label="Quán cà phê: các cặp đôi ảo đang hẹn hò, bạn ngồi một mình ở bàn giữa">
         <AnimatePresence mode="wait">
           <motion.div key={p.id} initial={{ opacity: 0, x: 40, rotate: 5 }} animate={{ opacity: 1, x: 0, rotate: 0 }} exit={{ opacity: 0, x: -60, rotate: -6 }}
-            className="absolute right-2 top-2 z-10 w-[min(64%,280px)] rounded-2xl border border-rose-300/40 bg-gradient-to-br from-rose-950/90 to-violet-950/90 p-3 shadow-2xl backdrop-blur">
+            className="absolute right-2 top-11 z-10 sm:top-2 w-[min(64%,280px)] rounded-2xl border border-rose-300/40 bg-gradient-to-br from-rose-950/90 to-violet-950/90 p-3 shadow-2xl backdrop-blur">
             <div className="flex items-center gap-2">
               <div className="text-3xl">{p.age % 2 ? "🧑" : "👩"}</div>
               <div><div className="font-extrabold text-stone-50">{p.name}, {p.age}</div><div className="text-xs text-stone-300">{p.bio}</div></div>

@@ -49,7 +49,7 @@ export default function SleepPage() {
   return (
     <StationShell id="sleep">
       <Scene ref={scene} config={SLEEP} label="Phòng ngủ tập thể ban đêm: người ảo ngủ trên các giường, trăng ngoài cửa sổ">
-        <div className="pointer-events-none absolute right-2 top-2 z-10 rounded-2xl border border-white/15 bg-black/65 px-3 py-2 text-center backdrop-blur">
+        <div className="pointer-events-none absolute right-2 top-11 z-10 sm:top-2 rounded-2xl border border-white/15 bg-black/65 px-3 py-2 text-center backdrop-blur">
           <div className="text-2xl">🐑</div>
           <div className="text-xl font-extrabold tabular-nums text-indigo-100">{sheep}/{GOAL}</div>
         </div>

@@ -51,6 +51,8 @@ export function Scene({ config, vars = {}, label, ref, children }: { config: Sce
   const varsRef = useRef(vars);
   const [feed, setFeed] = useState<{ id: number; who: string; text: string; me?: boolean }[]>([]);
   const [count, setCount] = useState(0);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [seen, setSeen] = useState(0);
   const playerName = useLifeStore((s) => s.name) || "Bạn";
   const lookIdx = useLifeStore((s) => s.look);
   const sim = useRef<{ actors: Actor[]; parts: Particle[]; player: { x: number; y: number; s: number; pose: Spot["pose"] | "walk"; target: Spot; bubble: { text: string; until: number } | null; flip: boolean }; feedId: number } | null>(null);
@@ -62,7 +64,7 @@ export function Scene({ config, vars = {}, label, ref, children }: { config: Sce
   const pushFeed = (who: string, text: string, me = false) => {
     const s = sim.current; if (!s) return;
     const id = ++s.feedId;
-    setFeed((f) => [...f.slice(-3), { id, who, text, me }]);
+    setFeed((f) => [...f.slice(-11), { id, who, text, me }]);
   };
 
   useImperativeHandle(ref, () => ({
@@ -89,9 +91,13 @@ export function Scene({ config, vars = {}, label, ref, children }: { config: Sce
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return;
     const ctx = canvas.getContext("2d"); if (!ctx) return;
-    const bg = document.createElement("canvas"); bg.width = W; bg.height = H;
-    const bctx = bg.getContext("2d")!;
-    config.paint(bctx);
+    // the static background is painted at the screen's real resolution (phones scale the scene ~3x)
+    const bg = document.createElement("canvas");
+    let bgScale = 0;
+    const paintBg = (scale: number) => {
+      bgScale = scale; bg.width = Math.round(W * scale); bg.height = Math.round(H * scale);
+      const b = bg.getContext("2d")!; b.setTransform(scale, 0, 0, scale, 0, 0); config.paint(b);
+    };
 
     const mk = (i: number, arriving: boolean): Actor => {
       const sp = config.spots[i], name = pick(NAMES);
@@ -118,8 +124,11 @@ export function Scene({ config, vars = {}, label, ref, children }: { config: Sce
       let k: number, ox = 0, oy = 0;
       if (cw / ch < W / H) { k = ch / H; ox = (W - cw / k) / 2; } else { k = cw / W; oy = H - ch / k; }
       ctx.setTransform(k * dpr, 0, 0, k * dpr, -ox * k * dpr, -oy * k * dpr);
+      const vx0 = ox, vx1 = ox + cw / k;   // visible part of the scene, for speech bubbles
+      const want = Math.min(3, Math.max(1, k * dpr));
+      if (Math.abs(want - bgScale) > 0.25) paintBg(want);
 
-      ctx.drawImage(bg, 0, 0);
+      ctx.drawImage(bg, 0, 0, W, H);
       config.animate?.(ctx, t, varsRef.current);
 
       // crowd life: someone chats, someone comes or goes
@@ -168,7 +177,7 @@ export function Scene({ config, vars = {}, label, ref, children }: { config: Sce
           person(ctx, a.x, a.y, a.s, a.look, { pose: a.pose === "walk" ? "walk" : a.pose, t, phase: a.phase, flip: a.flip, stripes: cr.stripes, gown: cr.gown, tie: cr.tie, ghost: cr.ghost, typing: cr.typing && sit });
           if (sit) config.seatFront?.(ctx, sp, t, a.phase);
           const top = a.y - (a.pose === "lie" ? 95 : 140) * a.s;
-          tags.push(() => { if (a.bubble && now < a.bubble.until) bubble(ctx, a.x, top - 22, a.bubble.text); else a.bubble = null; });
+          tags.push(() => { if (a.bubble && now < a.bubble.until) bubble(ctx, a.x, top - 22, a.bubble.text, vx0, vx1); else a.bubble = null; });
         } });
       }
       for (const sp of config.specials ?? []) {
@@ -182,15 +191,21 @@ export function Scene({ config, vars = {}, label, ref, children }: { config: Sce
       }
       const me = meRef.current, mySeat = seated(config.player, p.x, p.y);
       list.push({ y: p.y + 0.5, draw: () => {
+        const glow = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 70 * p.s);
+        glow.addColorStop(0, `rgba(251,191,36,${0.55 + Math.sin(t * 3) * 0.15})`); glow.addColorStop(1, "rgba(251,191,36,0)");
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.ellipse(p.x, p.y, 70 * p.s, 22 * p.s, 0, 0, 7); ctx.fill();
         if (mySeat) config.seatBack?.(ctx, config.player, t);
         person(ctx, p.x, p.y, p.s, me.look, { pose: p.pose, t, phase: 0.7, flip: p.flip, stripes: config.playerDress && cr.stripes, gown: config.playerDress && cr.gown, typing: cr.typing && mySeat });
         if (mySeat) config.seatFront?.(ctx, config.player, t, 0.7);
         const top = p.y - (p.pose === "lie" ? 95 : 140) * p.s;
-        tags.push(() => { nameTag(ctx, p.x, top, p.s, me.name, true); if (p.bubble && now < p.bubble.until) bubble(ctx, p.x, top - 20, p.bubble.text); else p.bubble = null; });
+        tags.push(() => { nameTag(ctx, p.x, top, p.s, me.name, true); if (p.bubble && now < p.bubble.until) bubble(ctx, p.x, top - 20, p.bubble.text, vx0, vx1); else p.bubble = null; });
       } });
       list.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
 
       config.overlay?.(ctx, t, varsRef.current);
+      const vg = ctx.createRadialGradient(W / 2, H * 0.62, H * 0.35, W / 2, H * 0.62, H * 0.95);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.42)");
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       tags.forEach((f) => f());
 
       // particles
@@ -211,16 +226,25 @@ export function Scene({ config, vars = {}, label, ref, children }: { config: Sce
   return (
     <div className="relative mb-4 h-[68dvh] min-h-[460px] overflow-hidden rounded-3xl border border-stone-800 bg-black shadow-2xl shadow-black/40 sm:h-auto sm:min-h-0 sm:aspect-[8/5] sm:max-h-[80dvh] sm:w-full">
       <canvas ref={canvasRef} role="img" aria-label={label} className="absolute inset-0 block h-full w-full" />
-      <div className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-stone-100 backdrop-blur">
-        👥 {count} người ảo <span className="text-stone-400">+ bạn</span>
+      {/* chat stays out of the way: a small button with an unread count; what people say also shows as bubbles in the scene */}
+      <div className="absolute left-2 top-2 z-30 flex items-center gap-1.5">
+        <span className="pointer-events-none rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-stone-100 backdrop-blur">👥 {count}<span className="hidden sm:inline"> người ảo</span> <span className="text-stone-400">+ bạn</span></span>
+        <button type="button" aria-label="Trò chuyện" aria-expanded={chatOpen} onClick={() => { setChatOpen((o) => !o); setSeen(feed.at(-1)?.id ?? 0); }}
+          className="relative rounded-full border border-white/20 bg-black/60 px-2.5 py-1 text-xs font-semibold text-stone-100 backdrop-blur hover:border-amber-300">
+          💬<span className="hidden sm:inline"> Trò chuyện</span>
+          {!chatOpen && feed.some((f) => f.id > seen) && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">{feed.filter((f) => f.id > seen).length}</span>}
+        </button>
       </div>
-      <div className="pointer-events-none absolute left-2 top-10 flex max-w-[52%] flex-col gap-1 sm:max-w-[42%]" aria-live="polite">
-        {feed.map((f) => (
-          <div key={f.id} className={`w-fit max-w-full truncate rounded-xl px-2.5 py-1 text-xs backdrop-blur ${f.me ? "bg-amber-500/80 text-stone-950" : "bg-black/55 text-stone-100"}`}>
-            <b className={f.me ? "" : "text-amber-300"}>{f.who}</b> {f.text}
-          </div>
-        ))}
-      </div>
+      {chatOpen && (
+        <div className="absolute left-2 top-10 z-30 flex max-h-[45%] w-[min(80%,340px)] flex-col gap-1 overflow-y-auto rounded-2xl border border-white/15 bg-black/80 p-2 backdrop-blur-md" aria-live="polite">
+          {feed.length === 0 && <div className="p-1 text-xs text-stone-400">Chưa ai nói gì…</div>}
+          {feed.map((f) => (
+            <div key={f.id} className={`rounded-xl px-2.5 py-1 text-xs ${f.me ? "bg-amber-500/85 text-stone-950" : "bg-white/8 text-stone-100"}`}>
+              <b className={f.me ? "" : "text-amber-300"}>{f.who}</b> {f.text}
+            </div>
+          ))}
+        </div>
+      )}
       {children}
     </div>
   );

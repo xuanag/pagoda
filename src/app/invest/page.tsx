@@ -75,7 +75,7 @@ export default function InvestPage() {
   return (
     <StationShell id="invest">
       <Scene ref={scene} config={INVEST} label="Sàn chứng khoán: bảng điện lớn chạy giá mã ẢO, nhà đầu tư ảo ngồi trước màn hình" vars={{ prices }}>
-        <div className="pointer-events-none absolute right-2 top-2 z-10 rounded-2xl border border-white/15 bg-black/70 px-3 py-2 text-right backdrop-blur">
+        <div className="pointer-events-none absolute right-2 top-11 z-10 sm:top-2 rounded-2xl border border-white/15 bg-black/70 px-3 py-2 text-right backdrop-blur">
           <div className={cn("flex items-center justify-end gap-1 font-mono text-lg font-bold", price >= START ? "text-emerald-400" : "text-rose-400")}>
             {price >= START ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}ẢO {price.toFixed(2)}
           </div>

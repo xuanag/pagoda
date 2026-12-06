@@ -81,7 +81,7 @@ export default function WorkPage() {
     <StationShell id="work">
       {boss && <BossKeySheet onClose={() => setBoss(false)} />}
       <Scene ref={scene} config={WORK} label="Văn phòng: đồng nghiệp ảo gõ phím, sếp đi tuần, cửa toilet bên phải">
-        <div className="pointer-events-none absolute right-2 top-2 z-10 rounded-2xl border border-white/15 bg-black/65 px-3 py-2 text-right backdrop-blur">
+        <div className="pointer-events-none absolute right-2 top-11 z-10 sm:top-2 rounded-2xl border border-white/15 bg-black/65 px-3 py-2 text-right backdrop-blur">
           <div className="flex items-center justify-end gap-1 text-[11px] text-stone-300"><Briefcase className="h-3 w-3" /> {s.jobTitle} · {formatVND(rate)}/giây toilet</div>
           <div className="text-2xl font-extrabold text-yellow-300 tabular-nums">{formatVND(secs * rate)}</div>
           <div className="text-[11px] text-stone-400">{inToilet ? `🚽 ${secs}/${GOAL_SECONDS} giây` : "Đang ngồi bàn"}</div>

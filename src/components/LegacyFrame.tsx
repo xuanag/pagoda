@@ -9,8 +9,8 @@ import { asset, cn } from "@/lib/utils";
  * Runs one of the original apps (Chánh Điện Online / Thánh Đường Online, copied into public/legacy/)
  * as the station's scene. They are served from the same origin, so their merit counter in localStorage
  * (`congduc` / `hoathieng`) is read here and added to the shared karma of the life store.
- * `children` float over the hall (the station's own buttons), in a column on the left so they
- * do not cover the original page's controls.
+ * `children` float over the hall (the station's own buttons), in a column on the right so they
+ * do not cover the original page's chat box and controls.
  */
 export function LegacyFrame({ app, storageKey, title, children }: { app: "temple" | "church"; storageKey: string; title: string; children?: ReactNode }) {
   const syncLegacy = useLifeStore((s) => s.syncLegacy);
@@ -38,7 +38,8 @@ export function LegacyFrame({ app, storageKey, title, children }: { app: "temple
   return (
     <div className={cn("overflow-hidden bg-black", big ? "fixed inset-0 z-[55]" : "relative mb-4 h-[72dvh] min-h-[480px] rounded-3xl border border-stone-800 sm:h-[80dvh]")}>
       <iframe ref={frameRef} src={asset(`/legacy/${app}/index.html`)} title={title} allow="autoplay" className="block h-full w-full border-0" />
-      <div className="pointer-events-none absolute left-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-start gap-2">
+      {/* right side, between the hall's merit board and its offering bar: the chat box lives on the left */}
+      <div className="pointer-events-none absolute right-2 top-[62%] z-10 flex -translate-y-1/2 flex-col items-end gap-2">
         {inHall && children}
         <button type="button" onClick={() => setBig((b) => !b)} aria-label={big ? "Thu nhỏ" : "Toàn màn hình"}
           className="pointer-events-auto grid h-10 w-10 place-items-center rounded-xl border border-white/20 bg-black/60 text-stone-100 backdrop-blur hover:border-amber-300">

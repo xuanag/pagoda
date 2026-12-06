@@ -34,7 +34,7 @@ export default function TemplePage() {
         <div className="pointer-events-auto relative">
           <AnimatePresence>
             {pop > 0 && (
-              <motion.span key={pop} initial={{ opacity: 1, y: 0 }} animate={{ opacity: 0, y: -40 }} transition={{ duration: 0.8 }} className="pointer-events-none absolute -top-2 left-10 whitespace-nowrap text-sm font-bold text-amber-300 drop-shadow">+1 công đức</motion.span>
+              <motion.span key={pop} initial={{ opacity: 1, y: 0 }} animate={{ opacity: 0, y: -40 }} transition={{ duration: 0.8 }} className="pointer-events-none absolute -top-2 right-12 whitespace-nowrap text-sm font-bold text-amber-300 drop-shadow">+1 công đức</motion.span>
             )}
           </AnimatePresence>
           <SideButton label={`Gõ mõ ${Math.min(taps, ROUND)}/${ROUND}`} onClick={knock} badge={taps < ROUND ? ROUND - taps : "✓"}>🪵</SideButton>
@@ -46,7 +46,7 @@ export default function TemplePage() {
         })}><Zap className="h-4 w-4" /></SideButton>
       </LegacyFrame>
       <p className="text-center text-xs text-stone-500">
-        Bấm Vào chánh điện, rồi gõ mõ 🪵 (nút bên trái) đủ {ROUND} tiếng để hoàn thành trạm. Trong chánh điện còn có an tọa, dâng lễ, phóng sanh, rút quẻ. Điểm trong chánh điện tự cộng vào công đức chung.
+        Bấm Vào chánh điện, rồi gõ mõ 🪵 (nút bên phải) đủ {ROUND} tiếng để hoàn thành trạm. Trong chánh điện còn có an tọa, dâng lễ, phóng sanh, rút quẻ. Điểm trong chánh điện tự cộng vào công đức chung.
         Điểm trong app chỉ để vui: công đức thật đến từ việc thiện, không mua được bằng tiền. 🙏
       </p>
     </StationShell>

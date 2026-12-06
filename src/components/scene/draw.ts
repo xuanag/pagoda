@@ -194,7 +194,9 @@ export function person(
   const breathe = Math.sin(t * 2 + phase) * 1.2;
   const bob = walk ? Math.abs(Math.sin(t * 9 + phase)) * 4 : 0;
 
-  if (!lie && !o.ghost) { ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(0, 2, 26, 6, 0, 0, 7); ctx.fill(); }
+  if (!lie && !o.ghost) { ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath(); ctx.ellipse(0, 2, 28, 7, 0, 0, 7); ctx.fill(); }
+  // dark outline after each body part, so people stand out from the background
+  const ol = () => { if (o.ghost) return; ctx.strokeStyle = "rgba(20,12,8,.7)"; ctx.lineWidth = 2.6; ctx.stroke(); };
 
   const hip = sit ? -30 : -40, shoulder = sit ? -74 : -86, headY = (sit ? -94 : -106) - bob + breathe * 0.5;
   if (!lie) {
@@ -204,15 +206,15 @@ export function person(
       ctx.fillStyle = "rgba(226,232,240,.55)";
       ctx.beginPath(); ctx.moveTo(-18, hip); ctx.quadraticCurveTo(-10, 0, 0, -6 + Math.sin(t * 3 + phase) * 3); ctx.quadraticCurveTo(10, 0, 18, hip); ctx.fill();
     } else if (sit) {
-      rr(ctx, -17, hip, 14, 28, 6); ctx.fill(); rr(ctx, 3, hip, 14, 28, 6); ctx.fill();
+      rr(ctx, -17, hip, 14, 28, 6); ctx.fill(); ol(); rr(ctx, 3, hip, 14, 28, 6); ctx.fill(); ol();
     } else {
       const sw = walk ? Math.sin(t * 9 + phase) * 6 : 0;
-      rr(ctx, -15, hip - bob, 12, 40 + sw * 0.4, 6); ctx.fill(); rr(ctx, 3, hip - bob, 12, 40 - sw * 0.4, 6); ctx.fill();
+      rr(ctx, -15, hip - bob, 12, 40 + sw * 0.4, 6); ctx.fill(); ol(); rr(ctx, 3, hip - bob, 12, 40 - sw * 0.4, 6); ctx.fill(); ol();
       ctx.fillStyle = "#1c1917"; rr(ctx, -17, -6 + sw * 0.4, 15, 7, 3); ctx.fill(); rr(ctx, 2, -6 - sw * 0.4, 15, 7, 3); ctx.fill();
     }
     // torso
     ctx.fillStyle = o.ghost ? "rgba(241,245,249,.75)" : o.gown ? "#7dd3fc" : look.outfit;
-    rr(ctx, -20, shoulder - bob + breathe, 40, hip - shoulder + 6 - breathe, 12); ctx.fill();
+    rr(ctx, -20, shoulder - bob + breathe, 40, hip - shoulder + 6 - breathe, 12); ctx.fill(); ol();
     if (o.stripes) {
       ctx.fillStyle = "#1c1917";
       for (let k = 0; k < 4; k++) ctx.fillRect(-20, shoulder - bob + breathe + 6 + k * 11, 40, 5);
@@ -234,7 +236,7 @@ export function person(
   // head
   const hy = lie ? -48 : headY;   // lying: head on the pillow
   ctx.fillStyle = o.ghost ? "rgba(248,250,252,.85)" : look.skin;
-  ctx.beginPath(); ctx.arc(0, hy, 20, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, hy, 20, 0, 7); ctx.fill(); ol();
   // hair
   ctx.fillStyle = look.hair;
   ctx.beginPath(); ctx.arc(0, hy - 3, 21, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); ctx.fill();
@@ -264,12 +266,14 @@ export function nameTag(ctx: Ctx, x: number, y: number, s: number, text: string,
   ctx.fillStyle = me ? "#1c1917" : "#f5f5f4"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x, y + 1);
 }
 
-export function bubble(ctx: Ctx, x: number, y: number, text: string) {
+/** Speech bubble kept inside [minX, maxX]: the part of the scene that is actually on screen. */
+export function bubble(ctx: Ctx, x: number, y: number, text: string, minX = 0, maxX = W) {
   ctx.font = `500 15px "Be Vietnam Pro", system-ui, sans-serif`;
   let t = text;
-  while (ctx.measureText(t).width > 260 && t.length > 4) t = t.slice(0, -2);
+  const room = Math.min(260, maxX - minX - 32);
+  while (ctx.measureText(t).width > room && t.length > 4) t = t.slice(0, -2);
   if (t !== text) t = t.trimEnd() + "…";
-  const w = ctx.measureText(t).width + 20, h = 30, bx = Math.max(6, Math.min(W - 6 - w, x - w / 2));
+  const w = ctx.measureText(t).width + 20, h = 30, bx = Math.max(minX + 6, Math.min(maxX - 6 - w, x - w / 2));
   ctx.fillStyle = "rgba(255,251,235,.96)"; rr(ctx, bx, y - h, w, h, 12); ctx.fill();
   ctx.beginPath(); ctx.moveTo(x - 7, y - 1); ctx.lineTo(x + 7, y - 1); ctx.lineTo(x, y + 8); ctx.fill();
   ctx.fillStyle = "#292524"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, bx + w / 2, y - h / 2 + 1);

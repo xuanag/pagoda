@@ -47,7 +47,7 @@ export default function ChurchPage() {
         })}><Zap className="h-4 w-4" /></SideButton>
 
         {open && (
-          <div className="pointer-events-auto absolute left-14 top-1/2 w-[min(78vw,340px)] -translate-y-1/2 rounded-2xl border border-white/15 bg-stone-950/92 p-3 text-stone-100 shadow-2xl backdrop-blur-md">
+          <div className="pointer-events-auto absolute right-14 top-1/2 w-[min(78vw,340px)] -translate-y-1/2 rounded-2xl border border-white/15 bg-stone-950/92 p-3 text-stone-100 shadow-2xl backdrop-blur-md">
             <div className="mb-2 flex items-center justify-between">
               <div className="text-sm font-bold text-amber-200">Phòng xưng tội ảo</div>
               <button type="button" onClick={() => setOpen(false)} aria-label="Đóng" className="rounded-lg p-1 text-stone-400 hover:bg-white/10"><X className="h-4 w-4" /></button>
@@ -64,7 +64,7 @@ export default function ChurchPage() {
           </div>
         )}
       </LegacyFrame>
-      <p className="text-center text-xs text-stone-500">Vào thánh đường, rồi bấm Xưng tội (nút bên trái) để hoàn thành trạm. Điểm trong thánh đường tự cộng vào công đức chung. Không thay thế việc tham dự Thánh lễ và lãnh nhận các Bí tích.</p>
+      <p className="text-center text-xs text-stone-500">Vào thánh đường, rồi bấm Xưng tội (nút bên phải) để hoàn thành trạm. Điểm trong thánh đường tự cộng vào công đức chung. Không thay thế việc tham dự Thánh lễ và lãnh nhận các Bí tích.</p>
     </StationShell>
   );
 }

@@ -7,7 +7,14 @@
 (function () {
   if (typeof net === "undefined" || typeof feedAdd !== "function") return;
   var KEY = "chat-history-" + (document.currentScript && document.currentScript.dataset.app || "legacy");
-  var MAX = 120;
+  var MAX = 120, SHOW = 20;
+
+  // inside a station (iframe): a shorter, narrower chat box so it never covers the hall's buttons
+  if (window.top !== window.self) {
+    var st = document.createElement("style");
+    st.textContent = "#feed{max-height:min(22%,160px)!important;width:min(56%,300px)!important}";
+    document.head.appendChild(st);
+  }
 
   // 1. no server: stop the connection attempt the page made on load and any later reconnect
   try { if (net.ws) { net.ws.onclose = null; net.ws.onmessage = null; net.ws.close(); } } catch {}
@@ -31,8 +38,9 @@
   var history = load();
   var baseFeedAdd = feedAdd;
   if (history.length) {
-    baseFeedAdd({ text: "Lịch sử trò chuyện lưu trên máy này (" + history.length + " tin):", cls: "note" });
-    history.forEach(function (m) { baseFeedAdd({ name: m.name || "", text: String(m.text || ""), cls: String(m.cls || "") }); });
+    var recent = history.slice(-SHOW);
+    baseFeedAdd({ text: "Trò chuyện đã lưu trên máy này (" + recent.length + " tin gần nhất):", cls: "note" });
+    recent.forEach(function (m) { baseFeedAdd({ name: m.name || "", text: String(m.text || ""), cls: String(m.cls || "") }); });
   }
   feedAdd = function (m) {
     baseFeedAdd(m);

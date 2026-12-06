@@ -47,7 +47,7 @@ export default function PrisonPage() {
     <StationShell id="prison">
       <Scene ref={scene} config={PRISON} label="Trại giam: các phòng giam có song sắt, phạm nhân ảo mặc áo sọc, quản giáo đi tuần" vars={{ jailed }}>
         {jailed && (
-          <div className="pointer-events-none absolute right-2 top-2 z-10 rounded-2xl border border-rose-400/40 bg-black/75 px-4 py-2 text-center backdrop-blur">
+          <div className="pointer-events-none absolute right-2 top-11 z-10 sm:top-2 rounded-2xl border border-rose-400/40 bg-black/75 px-4 py-2 text-center backdrop-blur">
             <div className="text-[11px] uppercase tracking-widest text-rose-300">Thời gian thụ án</div>
             <div className="font-mono text-3xl font-extrabold text-rose-200 tabular-nums">{mm}:{ss}</div>
             <div className="max-w-[160px] break-all font-mono text-xs tracking-widest text-stone-300">{"|".repeat(marks) || "…"}</div>

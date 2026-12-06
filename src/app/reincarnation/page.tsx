@@ -70,7 +70,7 @@ export default function ReincarnationPage() {
     <StationShell id="reincarnation">
       <Scene ref={scene} config={REINCARNATION} label="Cổng Đầu Thai: hàng linh hồn chờ đầu thai trước cổng luân hồi">
         {/* the wheel floats over the scene */}
-        <div className="pointer-events-none absolute right-2 top-2 z-10 flex flex-col items-center sm:right-4 sm:top-4">
+        <div className="pointer-events-none absolute right-2 top-11 z-10 flex flex-col items-center sm:right-4 sm:top-4">
           <div className="relative h-32 w-32 sm:h-44 sm:w-44">
             <div className="absolute left-1/2 top-[-4px] z-10 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[16px] border-x-transparent border-t-amber-300" aria-hidden />
             <motion.div className="h-full w-full rounded-full border-4 border-amber-300/80 shadow-[0_0_30px_rgba(251,191,36,.35)]" style={{ background: wheelBackground() }} animate={{ rotate: rot }} transition={{ duration: 3.5, ease: [0.15, 0.85, 0.25, 1] }} />
