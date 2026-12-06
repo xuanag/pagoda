@@ -1,32 +1,30 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Crown, Download, RefreshCcw } from "lucide-react";
+import { Crown, Download, RefreshCcw, Map as MapIcon, ScrollText } from "lucide-react";
 import { Scene, type SceneHandle } from "@/components/scene/Scene";
 import { BURIAL } from "@/components/scene/scenes";
+import { HudBar, HudButton, HudPanel } from "@/components/scene/Hud";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
-import { Card, CardTitle, Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { useLifeStore } from "@/store/useLifeStore";
 import { useUiStore } from "@/store/useUiStore";
-import { cn, formatVND } from "@/lib/utils";
+import { cn, compactVND, formatVND } from "@/lib/utils";
 import { playBell } from "@/lib/sound";
 
-const ROWS = 5, COLS = 8;
+const ROWS = 4, COLS = 6;
 const LOT_PRICE = 5_000_000;
-// VIP lots: the sea-view front row and the four corners
-const isVip = (r: number, c: number) => r === 0 || ((r === ROWS - 1) && (c === 0 || c === COLS - 1));
+const isVip = (r: number, c: number) => r === 0 || (r === ROWS - 1 && (c === 0 || c === COLS - 1));
 const lotName = (r: number, c: number) => `${String.fromCharCode(65 + r)}${c + 1}`;
 
 export default function BurialPage() {
   const s = useLifeStore();
   const router = useRouter();
+  const scene = useRef<SceneHandle>(null);
   const openDonate = useUiStore((u) => u.openDonate);
+  const [panel, setPanel] = useState<"map" | "will" | null>("map");
   const [will, setWill] = useState("");
   const myLot = s.items.find((i) => i.startsWith("Lô đất "))?.replace("Lô đất ", "").split(" ")[0] ?? null;
-  const redBook = s.items.includes("Sổ Đỏ Âm Phủ");
-  const scene = useRef<SceneHandle>(null);
 
   function choose(r: number, c: number) {
     const name = lotName(r, c);
@@ -40,11 +38,12 @@ export default function BurialPage() {
       });
       return;
     }
-    if (s.money < LOT_PRICE) return;
+    if (s.money < LOT_PRICE) { scene.current?.say(`Lô thường ${compactVND(LOT_PRICE)}, tôi chưa đủ tiền ảo…`); return; }
     s.addStats({ money: -LOT_PRICE }, `Mua lô ${name}: ${formatVND(LOT_PRICE)} ảo`);
     s.addItem(`Lô đất ${name}`);
     scene.current?.emit("🪦", { count: 4 });
-    finishStation("burial");
+    scene.current?.say(`Lô ${name}, view cũng được đấy.`);
+    setTimeout(() => finishStation("burial"), 1000);
   }
 
   function downloadWill() {
@@ -54,6 +53,7 @@ export default function BurialPage() {
     a.download = "di-chuc-so.txt";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    scene.current?.emit("📜", { count: 4 });
   }
 
   function reincarnate() {
@@ -61,60 +61,43 @@ export default function BurialPage() {
     playBell(true);
     scene.current?.emit("🕊️", { count: 12 });
     s.newLife();
-    router.push("/reincarnation/");
+    setTimeout(() => router.push("/reincarnation/"), 900);
   }
 
   return (
     <StationShell id="burial">
-      <Scene ref={scene} config={BURIAL} label="Nghĩa trang view biển lúc hoàng hôn: người ảo thắp nhang viếng mộ" />
-      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-        <Card>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="mb-0">Sơ đồ nghĩa trang</CardTitle>
-            {myLot ? <Badge className="border-emerald-500/40 text-emerald-300">Lô của bạn: {myLot}</Badge> : <Badge>Lô thường {formatVND(LOT_PRICE)} ảo</Badge>}
-          </div>
-          <div className="mb-2 rounded-lg bg-sky-900/40 py-1 text-center text-xs text-sky-200">🌊 Biển 🌊</div>
-          <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
-            {Array.from({ length: ROWS }, (_, r) =>
-              Array.from({ length: COLS }, (_, c) => {
+      <Scene ref={scene} config={BURIAL} label="Nghĩa trang view biển lúc hoàng hôn: người ảo thắp nhang viếng mộ">
+        {panel === "map" && (
+          <HudPanel position="bottom" title={myLot ? `Lô của bạn: ${myLot}` : `Chọn lô · thường ${compactVND(LOT_PRICE)} ảo, ♛ VIP view biển`} onClose={() => setPanel(null)}>
+            <div className="mb-1 rounded bg-sky-900/50 text-center text-[10px] text-sky-200">🌊 Biển</div>
+            <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
+              {Array.from({ length: ROWS }, (_, r) => Array.from({ length: COLS }, (_, c) => {
                 const name = lotName(r, c), vip = isVip(r, c), mine = myLot === name;
                 return (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => choose(r, c)}
-                    disabled={!!myLot && !mine}
-                    title={vip ? "Lô VIP: cần đặt cọc" : `Lô ${name}`}
-                    className={cn(
-                      "grid aspect-square place-items-center rounded-lg border text-[11px] font-bold transition",
-                      mine ? "border-emerald-400 bg-emerald-500/30 text-emerald-100" : vip ? "border-amber-400/60 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20" : "border-stone-700 bg-stone-800/60 text-stone-400 hover:border-stone-500",
-                      myLot && !mine && "opacity-40",
-                    )}
-                  >
-                    {mine ? "🪦" : vip ? <Crown className="h-4 w-4" /> : name}
+                  <button key={name} type="button" onClick={() => choose(r, c)} disabled={!!myLot && !mine} title={vip ? "Lô VIP: cần đặt cọc" : `Lô ${name}`}
+                    className={cn("grid h-8 place-items-center rounded-md border text-[10px] font-bold",
+                      mine ? "border-emerald-400 bg-emerald-500/30" : vip ? "border-amber-300/70 bg-amber-400/15 text-amber-200" : "border-white/15 bg-white/5 text-stone-300 hover:border-white/40",
+                      myLot && !mine && "opacity-35")}>
+                    {mine ? "🪦" : vip ? <Crown className="h-3.5 w-3.5" /> : name}
                   </button>
                 );
-              }),
-            )}
-          </div>
-          <p className="mt-2 text-xs text-stone-500">Lô có vương miện là lô VIP view biển, bị khóa: bấm vào để đặt cọc. {s.money < LOT_PRICE && !myLot && "Bạn chưa đủ tiền ảo cho lô thường."}</p>
-          {redBook && <Badge className="mt-2 border-rose-500/40 text-rose-200">📕 Đã có Sổ Đỏ Âm Phủ</Badge>}
-        </Card>
-
-        <div className="grid gap-4">
-          <Card>
-            <CardTitle>Di chúc số</CardTitle>
-            <textarea value={will} onChange={(e) => setWill(e.target.value.slice(0, 2000))} rows={5} placeholder="Tôi để lại mật khẩu Wi-Fi cho…" className="mb-2 w-full rounded-xl border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100" />
-            <Button variant="secondary" onClick={downloadWill} disabled={!will.trim()}><Download className="h-4 w-4" /> Tải di chúc (.txt)</Button>
-            <p className="mt-2 text-xs text-stone-500">Di chúc chỉ nằm trên máy bạn, tải về dạng file văn bản. Không có giá trị pháp lý.</p>
-          </Card>
-          <Card>
-            <CardTitle>Khép lại kiếp này</CardTitle>
-            <p className="mb-3 text-sm text-stone-300">Kiếp thứ {s.lives}: {s.karma.toLocaleString("vi-VN")} công đức, {formatVND(s.money)} ảo, {s.completed.length}/14 trạm.</p>
-            <Button onClick={reincarnate}><RefreshCcw className="h-4 w-4" /> Đầu thai kiếp mới</Button>
-          </Card>
-        </div>
-      </div>
+              }))}
+            </div>
+          </HudPanel>
+        )}
+        {panel === "will" && (
+          <HudPanel position="bottom" title="Di chúc số" onClose={() => setPanel(null)}>
+            <textarea value={will} onChange={(e) => setWill(e.target.value.slice(0, 2000))} rows={3} placeholder="Tôi để lại mật khẩu Wi-Fi cho…" className="mb-2 w-full rounded-xl border border-stone-700 bg-stone-900 px-3 py-2 text-sm text-stone-100" />
+            <HudButton onClick={downloadWill} disabled={!will.trim()}><Download className="h-4 w-4" /> Tải về (.txt)</HudButton>
+            <p className="mt-1 text-[11px] text-stone-500">Chỉ nằm trên máy bạn, không có giá trị pháp lý.</p>
+          </HudPanel>
+        )}
+        <HudBar hint={`Kiếp thứ ${s.lives}: ${s.karma.toLocaleString("vi-VN")} công đức · ${s.completed.length}/14 trạm`}>
+          <HudButton active={panel === "map"} onClick={() => setPanel(panel === "map" ? null : "map")}><MapIcon className="h-4 w-4" /> Chọn lô</HudButton>
+          <HudButton active={panel === "will"} onClick={() => setPanel(panel === "will" ? null : "will")}><ScrollText className="h-4 w-4" /> Di chúc</HudButton>
+          <HudButton tone="primary" onClick={reincarnate}><RefreshCcw className="h-4 w-4" /> Đầu thai kiếp mới</HudButton>
+        </HudBar>
+      </Scene>
     </StationShell>
   );
 }

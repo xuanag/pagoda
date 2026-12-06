@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { W, H, person, nameTag, bubble, lookFor, PLAYER_LOOKS, type Ctx, type Look } from "./draw";
 import { useLifeStore } from "@/store/useLifeStore";
 import { pick } from "@/lib/utils";
@@ -46,13 +46,11 @@ interface Actor {
 }
 interface Particle { e: string; x: number; y: number; vx: number; vy: number; t: number; life: number; size: number }
 
-export function Scene({ config, vars = {}, label, ref }: { config: SceneConfig; vars?: Record<string, unknown>; label: string; ref?: Ref<SceneHandle> }) {
+export function Scene({ config, vars = {}, label, ref, children }: { config: SceneConfig; vars?: Record<string, unknown>; label: string; ref?: Ref<SceneHandle>; children?: ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
   const varsRef = useRef(vars);
   const [feed, setFeed] = useState<{ id: number; who: string; text: string; me?: boolean }[]>([]);
   const [count, setCount] = useState(0);
-  const [narrow, setNarrow] = useState(false);
   const playerName = useLifeStore((s) => s.name) || "Bạn";
   const lookIdx = useLifeStore((s) => s.look);
   const sim = useRef<{ actors: Actor[]; parts: Particle[]; player: { x: number; y: number; s: number; pose: Spot["pose"] | "walk"; target: Spot; bubble: { text: string; until: number } | null; flip: boolean }; feedId: number } | null>(null);
@@ -88,14 +86,6 @@ export function Scene({ config, vars = {}, label, ref }: { config: SceneConfig; 
     },
   }), [config]);
 
-  // narrow screens show the middle 640px of the scene, so people stay big enough to read
-  useEffect(() => {
-    const el = wrapRef.current; if (!el) return;
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < 560));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return;
     const ctx = canvas.getContext("2d"); if (!ctx) return;
@@ -123,8 +113,11 @@ export function Scene({ config, vars = {}, label, ref }: { config: SceneConfig; 
       const s = sim.current!; const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
       const dpr = Math.min(devicePixelRatio || 1, 2), cw = canvas.clientWidth, ch = canvas.clientHeight;
       if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) { canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); }
-      const viewW = cw / ch * H, ox = (W - viewW) / 2;
-      ctx.setTransform(canvas.width / viewW, 0, 0, canvas.height / H, -ox * canvas.width / viewW, 0);
+      // fill the frame: tall frames (phones) show the middle of the scene at full height,
+      // wide frames show the full width and trim the ceiling
+      let k: number, ox = 0, oy = 0;
+      if (cw / ch < W / H) { k = ch / H; ox = (W - cw / k) / 2; } else { k = cw / W; oy = H - ch / k; }
+      ctx.setTransform(k * dpr, 0, 0, k * dpr, -ox * k * dpr, -oy * k * dpr);
 
       ctx.drawImage(bg, 0, 0);
       config.animate?.(ctx, t, varsRef.current);
@@ -216,18 +209,19 @@ export function Scene({ config, vars = {}, label, ref }: { config: SceneConfig; 
   }, [config]);
 
   return (
-    <div ref={wrapRef} className="relative mb-4 overflow-hidden rounded-3xl border border-stone-800 bg-black shadow-2xl shadow-black/40">
-      <canvas ref={canvasRef} role="img" aria-label={label} className="block w-full" style={{ aspectRatio: narrow ? `${640} / ${H}` : `${W} / ${H}` }} />
+    <div className="relative mb-4 h-[68dvh] min-h-[460px] overflow-hidden rounded-3xl border border-stone-800 bg-black shadow-2xl shadow-black/40 sm:h-auto sm:min-h-0 sm:aspect-[8/5] sm:max-h-[80dvh] sm:w-full">
+      <canvas ref={canvasRef} role="img" aria-label={label} className="absolute inset-0 block h-full w-full" />
       <div className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-stone-100 backdrop-blur">
-        👥 {count + 1} người ở đây <span className="text-stone-400">(trừ bạn là người ảo)</span>
+        👥 {count} người ảo <span className="text-stone-400">+ bạn</span>
       </div>
-      <div className="pointer-events-none absolute bottom-2 left-2 flex max-w-[78%] flex-col gap-1" aria-live="polite">
+      <div className="pointer-events-none absolute left-2 top-10 flex max-w-[52%] flex-col gap-1 sm:max-w-[42%]" aria-live="polite">
         {feed.map((f) => (
           <div key={f.id} className={`w-fit max-w-full truncate rounded-xl px-2.5 py-1 text-xs backdrop-blur ${f.me ? "bg-amber-500/80 text-stone-950" : "bg-black/55 text-stone-100"}`}>
             <b className={f.me ? "" : "text-amber-300"}>{f.who}</b> {f.text}
           </div>
         ))}
       </div>
+      {children}
     </div>
   );
 }

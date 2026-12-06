@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import confetti from "canvas-confetti";
-import { CheckCircle2, Lock, ArrowRight } from "lucide-react";
-import { stationById, type StationId } from "@/lib/stations";
+import { CheckCircle2, Lock, ArrowRight, SkipForward } from "lucide-react";
+import { STATIONS, stationById, type StationId } from "@/lib/stations";
 import { useLifeStore, type LifeData } from "@/store/useLifeStore";
 import { useHasMounted, useNow } from "@/hooks/useHasMounted";
 import { Button } from "@/components/ui/button";
@@ -23,14 +25,28 @@ export function isJailed(s: Pick<LifeData, "jailUntil">, now: number) {
   return !!s.jailUntil && s.jailUntil > now;
 }
 
+/**
+ * Where to go after `id`: the next unfinished station of the visitor's roadmap, or, without a roadmap
+ * (or for a station outside it), the next unfinished station of the life order.
+ * null when the roadmap is finished or every station is done.
+ */
+export function nextStation(id: StationId, s: Pick<LifeData, "roadmap" | "completed">): StationId | null {
+  const left = (x: StationId) => !s.completed.includes(x) && x !== id;
+  const r = s.roadmap.indexOf(id);
+  if (r >= 0) return s.roadmap.slice(r + 1).find(left) ?? null;
+  if (s.roadmap.length) { const n = s.roadmap.find(left); if (n) return n; }
+  const order = STATIONS.map((x) => x.id), i = order.indexOf(id);
+  return [...order.slice(i + 1), ...order.slice(0, i)].find(left) ?? null;
+}
+
 /** Marks a station complete with a small celebration; safe to call more than once. */
 export function finishStation(id: StationId) {
   const st = useLifeStore.getState();
   if (st.completed.includes(id)) return;
   st.complete(id);
   st.addStats({ karma: 5 });
-  playDing();
-  confetti({ particleCount: 60, spread: 60, origin: { y: 0.8 }, zIndex: 9999 });
+  playDing(true);
+  confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 }, zIndex: 9999 });
 }
 
 function Bars() {
@@ -43,39 +59,95 @@ function Bars() {
   );
 }
 
+const ADVANCE_SECONDS = 4;
+
+/** "Hoàn thành!" card that counts down and moves on to the next station. */
+function CompletionOverlay({ id, onStay }: { id: StationId; onStay: () => void }) {
+  const router = useRouter();
+  const s = useLifeStore();
+  const [left, setLeft] = useState(ADVANCE_SECONDS);
+  const next = nextStation(id, s);
+  const planDone = !next && s.roadmap.length > 0;
+
+  useEffect(() => {
+    if (!next) return;
+    if (left <= 0) { router.push(stationById(next).href); return; }
+    const t = setTimeout(() => setLeft((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left, next, router]);
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[45] grid place-items-center bg-black/55 p-4 backdrop-blur-sm">
+      <motion.div initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} className="w-full max-w-sm rounded-3xl border border-amber-400/40 bg-stone-950 p-6 text-center shadow-2xl">
+        <div className="text-5xl">🎉</div>
+        <div className="mt-2 text-xs font-bold uppercase tracking-widest text-amber-400">Hoàn thành trạm</div>
+        <div className="text-2xl font-extrabold text-stone-50">{stationById(id).name}</div>
+        <div className="mt-1 text-sm text-emerald-300">+5 công đức</div>
+        {next ? (
+          <>
+            <p className="mt-4 text-stone-300">Tiếp theo: <b className="text-amber-200">{stationById(next).name}</b></p>
+            <div className="mx-auto mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-800">
+              <motion.div className="h-full bg-amber-400" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: ADVANCE_SECONDS, ease: "linear" }} />
+            </div>
+            <p className="mt-1 text-xs text-stone-500">Tự chuyển sau {Math.max(0, left)} giây</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Button variant="secondary" onClick={onStay}>Ở lại</Button>
+              <Button onClick={() => router.push(stationById(next).href)}>Đi ngay <ArrowRight className="h-4 w-4" /></Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mt-4 text-stone-300">{planDone ? "Bạn đã đi hết Bản Đồ Kế Hoạch Kiếp Này! 🎊" : "Bạn đã đi qua mọi trạm của kiếp này."}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Button variant="secondary" onClick={onStay}>Ở lại</Button>
+              <Link href={id === "burial" ? "/" : "/burial/"}><Button className="w-full">{id === "burial" ? "Về trang chủ" : "Tới Suất Chôn"}</Button></Link>
+            </div>
+          </>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export function StationShell({ id, children }: { id: StationId; children: ReactNode }) {
   const st = stationById(id);
   const mounted = useHasMounted();
   const now = useNow(1000);
   const s = useLifeStore();
+  const router = useRouter();
   const Icon = st.icon;
+  const done = s.completed.includes(id);
+  const [celebrate, setCelebrate] = useState(false);
 
   useEffect(() => { document.title = `${st.name} · Vòng Đời 14 Trạm`; }, [st.name]);
 
+  // celebrate only when the station gets completed while the visitor is here, not on a revisit
+  useEffect(
+    () => useLifeStore.subscribe((cur, prev) => { if (cur.completed.includes(id) && !prev.completed.includes(id)) setCelebrate(true); }),
+    [id],
+  );
+
   const lock = mounted ? stationLock(id, s, now) : null;
-  const done = s.completed.includes(id);
-  const idx = s.roadmap.indexOf(id);
-  const next = idx >= 0 ? s.roadmap.slice(idx + 1).find((x) => !s.completed.includes(x)) : undefined;
+  const next = mounted ? nextStation(id, s) : null;
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-400/15 text-amber-300"><Icon className="h-6 w-6" /></div>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-4 sm:py-4">
+      <div className="mb-2 flex items-center gap-2.5">
+        <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-amber-400/15 text-amber-300"><Icon className="h-5 w-5" /></div>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold uppercase tracking-widest text-stone-500">Trạm {String(st.no).padStart(2, "0")}</div>
-          <h1 className="text-2xl font-extrabold text-stone-50">{st.name}</h1>
-          <p className="text-sm text-stone-400">{st.tagline}</p>
+          <h1 className="truncate text-lg font-extrabold text-stone-50 sm:text-xl"><span className="mr-1.5 text-sm font-bold text-stone-500">{String(st.no).padStart(2, "0")}</span>{st.name}</h1>
+          <p className="truncate text-xs text-stone-400 sm:text-sm">{st.tagline}</p>
         </div>
-        {mounted && (
-          <div className="flex flex-wrap gap-1.5">
-            {idx >= 0 && <Badge className="border-violet-500/40 text-violet-200">Trong kế hoạch</Badge>}
-            {done && <Badge className="border-emerald-500/40 text-emerald-300"><CheckCircle2 className="h-3 w-3" /> Đã hoàn thành</Badge>}
-          </div>
+        {mounted && done && <Badge className="flex-none border-emerald-500/40 text-emerald-300"><CheckCircle2 className="h-3 w-3" /> Xong</Badge>}
+        {mounted && next && !lock && (
+          <Button size="sm" variant="ghost" className="flex-none" onClick={() => router.push(stationById(next).href)} title={`Bỏ qua, sang ${stationById(next).name}`}>
+            <SkipForward className="h-4 w-4" /> <span className="hidden sm:inline">Trạm tiếp</span>
+          </Button>
         )}
       </div>
 
       {!mounted ? (
-        <Card className="h-64 animate-pulse" />
+        <Card className="h-[68dvh] animate-pulse sm:aspect-[8/5] sm:h-auto" />
       ) : lock ? (
         <Card className="relative overflow-hidden py-16 text-center">
           {isJailed(s, now) && <Bars />}
@@ -90,23 +162,10 @@ export function StationShell({ id, children }: { id: StationId; children: ReactN
           </div>
         </Card>
       ) : (
-        <>
-          {children}
-          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-stone-800 pt-4">
-            {done ? (
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Bạn đã hoàn thành trạm này</span>
-            ) : (
-              <Button variant="secondary" onClick={() => finishStation(id)}><CheckCircle2 className="h-4 w-4" /> Đánh dấu hoàn thành trạm (+5 công đức)</Button>
-            )}
-            <div className="flex-1" />
-            {next ? (
-              <Link href={stationById(next).href}><Button variant="outline">Trạm kế tiếp trong kế hoạch: {stationById(next).name} <ArrowRight className="h-4 w-4" /></Button></Link>
-            ) : (
-              <Link href="/"><Button variant="ghost">Về trang chủ</Button></Link>
-            )}
-          </div>
-        </>
+        children
       )}
+
+      <AnimatePresence>{celebrate && <CompletionOverlay key="done" id={id} onStay={() => setCelebrate(false)} />}</AnimatePresence>
     </main>
   );
 }

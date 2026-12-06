@@ -9,10 +9,10 @@ import { compactVND, cn } from "@/lib/utils";
 
 function Metric({ icon: Icon, label, value, className }: { icon: typeof Zap; label: string; value: string; className?: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5 rounded-xl bg-stone-900/80 px-2.5 py-1.5" title={label}>
+    <div className="flex min-w-0 items-center gap-1 rounded-xl bg-stone-900/80 px-2 py-1.5 sm:gap-1.5 sm:px-2.5" title={label}>
       <Icon className={cn("h-4 w-4 flex-none", className)} aria-hidden />
       <span className="sr-only">{label}:</span>
-      <span className="truncate text-sm font-bold tabular-nums">{value}</span>
+      <span className="truncate text-[13px] font-bold tabular-nums sm:text-sm">{value}</span>
     </div>
   );
 }

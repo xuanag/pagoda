@@ -1,79 +1,54 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useAnimationControls } from "framer-motion";
-import { Bell } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Bell, Zap } from "lucide-react";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
-import { FastTrackButton } from "@/components/payment/FastTrackButton";
-import { LegacyFrame } from "@/components/LegacyFrame";
-import { Card, CardTitle, Progress } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { LegacyFrame, SideButton } from "@/components/LegacyFrame";
 import { useLifeStore } from "@/store/useLifeStore";
+import { useUiStore } from "@/store/useUiStore";
 import { playBell, playMo } from "@/lib/sound";
 
-const ROUND = 108;   // một tràng hạt
+const ROUND = 27;   // một phần tư tràng hạt 108
 
 export default function TemplePage() {
   const s = useLifeStore();
+  const openDonate = useUiStore((u) => u.openDonate);
   const [taps, setTaps] = useState(0);
-  const [floats, setFloats] = useState<number[]>([]);
-  const mo = useAnimationControls();
+  const [pop, setPop] = useState(0);
 
   function knock() {
     playMo();
-    void mo.start({ scale: [1, 0.9, 1], transition: { duration: 0.15 } });
     const n = taps + 1;
-    setTaps(n);
-    setFloats((f) => [...f.slice(-6), n]);
-    if (n % ROUND === 0) {
+    setTaps(n); setPop(n);
+    if (n === ROUND) {
       playBell(true);
-      s.addStats({ karma: 1 + 18 }, `Gõ đủ ${ROUND} tiếng mõ: +18 công đức thưởng`);
-      finishStation("temple");
-    } else {
-      s.addStats({ karma: 1 });
-    }
+      s.addStats({ karma: 1 + 10 }, `Gõ đủ ${ROUND} tiếng mõ: +10 công đức thưởng`);
+      setTimeout(() => finishStation("temple"), 600);
+    } else s.addStats({ karma: 1 });
   }
 
   return (
     <StationShell id="temple">
-      <div className="mb-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <Card className="text-center">
-          <CardTitle className="text-left">Gõ mõ tích công đức</CardTitle>
-          <p className="mb-2 text-left text-sm text-stone-400">Mỗi tiếng mõ +1 công đức. Đủ một tràng {ROUND} tiếng được thưởng thêm và hoàn thành trạm.</p>
-          <div className="relative mx-auto my-4 h-44 w-44">
-            {floats.map((n) => (
-              <motion.span key={n} initial={{ opacity: 1, y: 0 }} animate={{ opacity: 0, y: -70 }} transition={{ duration: 0.9 }} className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 font-bold text-amber-300">
-                +1 công đức
-              </motion.span>
-            ))}
-            <motion.button
-              type="button"
-              animate={mo}
-              onClick={knock}
-              aria-label="Gõ mõ"
-              className="grid h-full w-full place-items-center rounded-[45%] bg-gradient-to-br from-amber-700 via-amber-800 to-amber-950 text-6xl shadow-[inset_0_-10px_20px_rgba(0,0,0,.4),0_10px_30px_rgba(0,0,0,.5)] outline-offset-4"
-            >
-              🪵
-            </motion.button>
-          </div>
-          <div className="mb-1 text-sm text-stone-300">Tràng hạt: <b className="tabular-nums">{taps % ROUND}</b>/{ROUND} · tổng {taps} tiếng</div>
-          <Progress value={((taps % ROUND) / ROUND) * 100} className="mb-3" />
-          <Button variant="outline" onClick={() => playBell(true)}><Bell className="h-4 w-4" /> Thỉnh chuông</Button>
-        </Card>
-
-        <Card>
-          <CardTitle>Gói công đức siêu tốc</CardTitle>
-          <p className="mb-3 text-sm text-stone-300">Thay vì gõ mõ 1.000 cái, ủng hộ người làm web để cộng thẳng điểm công đức trong app.</p>
-          <FastTrackButton
-            title="Gói Công Đức Siêu Tốc"
-            perk="+500 điểm công đức (ảo) trong app"
-            memo="CONG DUC SIEU TOC"
-            onConfirm={() => s.addStats({ karma: 500 }, "Gói Công Đức Siêu Tốc: +500 công đức (ảo)")}
-          />
-          <p className="mt-3 text-xs text-stone-500">Điểm trong app chỉ để vui. Công đức thật đến từ việc thiện, lòng từ bi và sự tỉnh thức, không mua được bằng tiền. 🙏</p>
-        </Card>
-      </div>
-      <LegacyFrame app="temple" storageKey="congduc" title="Chánh Điện Online" />
+      <LegacyFrame app="temple" storageKey="congduc" title="Chánh Điện Online">
+        <div className="pointer-events-auto relative">
+          <AnimatePresence>
+            {pop > 0 && (
+              <motion.span key={pop} initial={{ opacity: 1, y: 0 }} animate={{ opacity: 0, y: -40 }} transition={{ duration: 0.8 }} className="pointer-events-none absolute -top-2 left-10 whitespace-nowrap text-sm font-bold text-amber-300 drop-shadow">+1 công đức</motion.span>
+            )}
+          </AnimatePresence>
+          <SideButton label={`Gõ mõ ${Math.min(taps, ROUND)}/${ROUND}`} onClick={knock} badge={taps < ROUND ? ROUND - taps : "✓"}>🪵</SideButton>
+        </div>
+        <SideButton label="Thỉnh chuông" onClick={() => playBell(true)}><Bell className="h-4 w-4" /></SideButton>
+        <SideButton label="Công đức siêu tốc" gold onClick={() => openDonate({
+          title: "Gói Công Đức Siêu Tốc", perk: "+500 điểm công đức (ảo) trong app", memo: "CONG DUC SIEU TOC",
+          onConfirm: () => s.addStats({ karma: 500 }, "Gói Công Đức Siêu Tốc: +500 công đức (ảo)"),
+        })}><Zap className="h-4 w-4" /></SideButton>
+      </LegacyFrame>
+      <p className="text-center text-xs text-stone-500">
+        Bấm Vào chánh điện, rồi gõ mõ 🪵 (nút bên trái) đủ {ROUND} tiếng để hoàn thành trạm. Trong chánh điện còn có an tọa, dâng lễ, phóng sanh, rút quẻ. Điểm trong chánh điện tự cộng vào công đức chung.
+        Điểm trong app chỉ để vui: công đức thật đến từ việc thiện, không mua được bằng tiền. 🙏
+      </p>
     </StationShell>
   );
 }

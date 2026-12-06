@@ -1,88 +1,64 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Search, AlertTriangle } from "lucide-react";
+import { useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { Scene, type SceneHandle } from "@/components/scene/Scene";
 import { HOSPITAL } from "@/components/scene/scenes";
+import { HudBar, HudButton, HudPanel } from "@/components/scene/Hud";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
-import { Card, CardTitle, Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { useLifeStore } from "@/store/useLifeStore";
 import { cn, pick } from "@/lib/utils";
 import { playBuzz } from "@/lib/sound";
 
-const SYMPTOMS = ["Đau đầu", "Mỏi mắt", "Buồn ngủ sau ăn trưa", "Đau lưng", "Hay quên mật khẩu", "Lười đi làm vào thứ Hai", "Thèm trà sữa"];
+const SYMPTOMS = ["Đau đầu", "Mỏi mắt", "Buồn ngủ sau ăn trưa", "Đau lưng", "Hay quên mật khẩu", "Lười đi làm thứ Hai", "Thèm trà sữa"];
 const VERDICTS = [
-  "Bác sĩ Google: 97% bạn mắc \"Hội chứng thứ Hai\". Không có thuốc chữa, chỉ có thứ Sáu.",
-  "Bác sĩ Google: triệu chứng khớp với 214 bệnh nan y. Hoảng nhẹ là đúng quy trình.",
-  "Bác sĩ Google: thiếu ngủ trầm trọng do lướt Google lúc 2 giờ sáng.",
-  "Bác sĩ Google: diễn đàn bảo bạn còn 3 ngày. Diễn đàn đó cũng bảo Trái Đất phẳng.",
-  "Bác sĩ Google: bị \"nghiện trà sữa thể nặng\". Phác đồ: giảm đường còn 30%.",
+  "97% bạn mắc \"Hội chứng thứ Hai\". Không có thuốc, chỉ có thứ Sáu.",
+  "Triệu chứng khớp với 214 bệnh nan y. Hoảng nhẹ là đúng quy trình.",
+  "Thiếu ngủ trầm trọng do lướt Google lúc 2 giờ sáng.",
+  "Diễn đàn bảo bạn còn 3 ngày. Diễn đàn đó cũng bảo Trái Đất phẳng.",
+  "\"Nghiện trà sữa thể nặng\". Phác đồ: giảm đường còn 30%.",
 ];
 
 export default function HospitalPage() {
   const s = useLifeStore();
-  const [picked, setPicked] = useState<string[]>([]);
-  const [records, setRecords] = useState<string[]>([]);
   const scene = useRef<SceneHandle>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [verdict, setVerdict] = useState<string | null>(null);
+  const [asked, setAsked] = useState(0);
 
   function ask() {
     playBuzz();
+    const v = pick(VERDICTS);
+    setVerdict(v);
+    setAsked((n) => n + 1);
     scene.current?.say("Google ơi, tôi bị gì vậy?");
     scene.current?.emit("😱", { count: 5 });
-    const v = pick(VERDICTS);
-    setRecords((r) => [v, ...r].slice(0, 6));
     s.addStats({ energy: -8, salt: 5 }, `Tra Google ${picked.length} triệu chứng, hoảng loạn nhẹ`);
-    finishStation("hospital");
+    setTimeout(() => finishStation("hospital"), 2200);
   }
 
   return (
     <StationShell id="hospital">
-      <Scene ref={scene} config={HOSPITAL} vars={{ number: 27 + records.length }} label="Phòng chờ bệnh viện: bảng gọi số, y tá ở quầy tiếp nhận, bệnh nhân ảo ngồi chờ" />
-      <div className="mb-4 flex gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
-        <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" />
-        <p>Trạm này chỉ để đùa. Không phải tư vấn y tế. Nếu có triệu chứng thật, hãy đi khám bác sĩ thật hoặc gọi <b>115</b> khi khẩn cấp.</p>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <Card>
-          <CardTitle>Bác sĩ Google</CardTitle>
-          <p className="mb-2 text-sm text-stone-400">Chọn triệu chứng rồi hỏi Google. Kết quả luôn đáng sợ hơn thực tế.</p>
-          <div className="mb-3 flex flex-wrap gap-1.5">
+      <Scene ref={scene} config={HOSPITAL} label="Phòng chờ bệnh viện: bảng gọi số, y tá ở quầy tiếp nhận, bệnh nhân ảo ngồi chờ" vars={{ number: 27 + asked }}>
+        <HudPanel position="bottom" title="Bác sĩ Google · chọn triệu chứng">
+          <div className="mb-2 flex flex-wrap gap-1">
             {SYMPTOMS.map((x) => (
-              <button
-                key={x}
-                type="button"
-                onClick={() => setPicked((p) => (p.includes(x) ? p.filter((y) => y !== x) : [...p, x]))}
-                className={cn("rounded-full border px-3 py-1 text-sm", picked.includes(x) ? "border-sky-400 bg-sky-400/15 text-sky-100" : "border-stone-700 text-stone-300 hover:border-stone-500")}
-              >
+              <button key={x} type="button" onClick={() => setPicked((p) => (p.includes(x) ? p.filter((y) => y !== x) : [...p, x]))}
+                className={cn("rounded-full border px-2.5 py-1 text-xs", picked.includes(x) ? "border-sky-300 bg-sky-400/25 text-sky-50" : "border-white/20 text-stone-200 hover:border-white/40")}>
                 {x}
               </button>
             ))}
           </div>
-          <Button onClick={ask} disabled={!picked.length}><Search className="h-4 w-4" /> Hỏi Bác sĩ Google</Button>
-          {records.length > 0 && (
-            <div className="mt-4">
-              <div className="mb-1 text-xs font-bold uppercase tracking-widest text-stone-500">Bệnh án (ảo)</div>
-              <ul className="grid gap-1.5">
-                {records.map((r, i) => <li key={i} className="rounded-xl bg-stone-800/60 p-2.5 text-sm text-stone-200">🩺 {r}</li>)}
-              </ul>
-            </div>
-          )}
-        </Card>
-
-        <Card>
-          <CardTitle>Cải tử hoàn sinh</CardTitle>
-          <p className="mb-3 text-sm text-stone-300">Bác sĩ Google phán bệnh nan y? Xóa sạch bệnh án ảo, bồi bổ nguyên khí trong app.</p>
-          <FastTrackButton
-            title="Mua Gói Cải Tử Hoàn Sinh / Bồi Bổ Nguyên Khí"
-            perk="Xóa sạch bệnh án ảo, sinh lực về 100%"
-            memo="CAI TU HOAN SINH"
-            onConfirm={() => { scene.current?.emit("✨", { count: 14 }); setRecords([]); s.addStats({ energy: 100, salt: -20 }, "Cải tử hoàn sinh: bệnh án ảo được xóa sạch"); s.addTitle("Người Được Hồi Sinh"); finishStation("hospital"); }}
-          />
-          {s.titles.includes("Người Được Hồi Sinh") && <Badge className="mt-3 border-emerald-500/40 text-emerald-300">Đã từng cải tử hoàn sinh</Badge>}
-        </Card>
-      </div>
+          {verdict && <p className="rounded-xl bg-rose-500/15 p-2 text-sm text-rose-100">🩺 Bác sĩ Google: {verdict}</p>}
+          <p className="mt-1 text-[11px] text-amber-200/80">Chỉ để đùa, không phải tư vấn y tế. Có triệu chứng thật hãy đi khám, khẩn cấp gọi 115.</p>
+        </HudPanel>
+        <HudBar>
+          <HudButton tone="primary" onClick={ask} disabled={!picked.length}><Search className="h-4 w-4" /> Hỏi Bác sĩ Google</HudButton>
+          <FastTrackButton compact label="Cải tử hoàn sinh" title="Mua Gói Cải Tử Hoàn Sinh / Bồi Bổ Nguyên Khí" perk="Xóa sạch bệnh án ảo, sinh lực về 100%" memo="CAI TU HOAN SINH"
+            onConfirm={() => { scene.current?.emit("✨", { count: 14 }); setVerdict(null); s.addStats({ energy: 100, salt: -20 }, "Cải tử hoàn sinh: bệnh án ảo được xóa sạch"); s.addTitle("Người Được Hồi Sinh"); finishStation("hospital"); }} />
+        </HudBar>
+      </Scene>
     </StationShell>
   );
 }

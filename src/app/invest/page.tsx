@@ -2,43 +2,30 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { TrendingUp, TrendingDown, Flame, Siren } from "lucide-react";
+import { TrendingUp, TrendingDown, Flame, Siren, HandCoins } from "lucide-react";
 import { Scene, type SceneHandle } from "@/components/scene/Scene";
 import { INVEST } from "@/components/scene/scenes";
+import { HudBar, HudButton } from "@/components/scene/Hud";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
-import { Card, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { useLifeStore } from "@/store/useLifeStore";
-import { cn, formatVND } from "@/lib/utils";
+import { cn, compactVND, formatVND } from "@/lib/utils";
 import { playBell, playBuzz, playCoins } from "@/lib/sound";
 
-const START = 100;          // giá khởi điểm của mã "ẢO"
+const START = 100;
 const POINTS = 60;
-
-// a believable recent history instead of a flat line
 function seedPrices() {
   const p = [START];
   for (let i = 1; i < POINTS; i++) p.push(Math.max(5, +(p[i - 1] * (1 + (Math.random() - 0.5) * 0.05)).toFixed(2)));
   return p;
 }
 
-function Sparkline({ data }: { data: number[] }) {
-  const min = Math.min(...data), max = Math.max(...data), span = max - min || 1;
-  const pts = data.map((v, i) => `${(i / (data.length - 1)) * 100},${40 - ((v - min) / span) * 36 - 2}`).join(" ");
-  const up = data[data.length - 1] >= data[0];
-  return (
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-40 w-full" role="img" aria-label="Biểu đồ giá mã ẢO">
-      <polyline points={pts} fill="none" stroke={up ? "#34d399" : "#f43f5e"} strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
 export default function InvestPage() {
   const s = useLifeStore();
   const router = useRouter();
+  const scene = useRef<SceneHandle>(null);
   const [prices, setPrices] = useState<number[]>(seedPrices);
-  const [luck, setLuck] = useState(0);      // khấn tổ nghề: nghiêng nhẹ xu hướng
+  const [luck, setLuck] = useState(0);
   const [pos, setPos] = useState<{ qty: number; cost: number } | null>(null);
   const luckRef = useRef(luck);
   useEffect(() => { luckRef.current = luck; }, [luck]);
@@ -60,74 +47,56 @@ export default function InvestPage() {
   const pnl = pos ? value - pos.cost : 0;
   const pnlPct = pos ? (pnl / pos.cost) * 100 : 0;
   const budget = Math.max(0, Math.floor(s.money * 0.5));
-  const scene = useRef<SceneHandle>(null);
 
   function buy() {
     if (pos || budget < 1000) return;
     setPos({ qty: budget / price, cost: budget });
+    s.addStats({ money: -budget }, `Bắt đáy mã ẢO giá ${price.toFixed(2)} với ${formatVND(budget)} ảo`);
     scene.current?.emit("📈", { count: 6 });
     scene.current?.say("Bắt đáy! All-in nửa tài sản!");
-    s.addStats({ money: -budget }, `Bắt đáy mã ẢO giá ${price.toFixed(2)} với ${formatVND(budget)} ảo`);
   }
   function sell(mult = 1) {
     if (!pos) return;
     const back = mult === 1 ? value : pos.cost + Math.abs(pnl) * mult;
     playCoins();
     scene.current?.emit(back >= pos.cost ? "💰" : "📉", { count: 8 });
+    scene.current?.say(back >= pos.cost ? "Chốt lời, về bờ!" : "Cắt lỗ… đau quá 😭");
     s.addStats({ money: back, salt: back < pos.cost ? 10 : -5 }, `Chốt mã ẢO: ${back >= pos.cost ? "lãi" : "lỗ"} ${formatVND(Math.abs(back - pos.cost))} ảo`);
     setPos(null);
-    finishStation("invest");
+    setTimeout(() => finishStation("invest"), 1200);
   }
   function scheme() {
     playBuzz();
     scene.current?.emit("🚨", { count: 8 });
     s.jail(2 * 60_000, "Lùa gà mã ẢO, bị bắt quả tang");
-    router.push("/prison/");
+    setTimeout(() => router.push("/prison/"), 700);
   }
 
   return (
     <StationShell id="invest">
-      <Scene ref={scene} config={INVEST} vars={{ prices }} label="Sàn chứng khoán: bảng điện lớn chạy giá mã ẢO, nhà đầu tư ảo ngồi trước màn hình" />
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <div className="mb-1 flex items-center justify-between">
-            <CardTitle className="mb-0">Mã ẢO · sàn chứng khoán tưởng tượng</CardTitle>
-            <span className={cn("flex items-center gap-1 font-mono text-lg font-bold", price >= START ? "text-emerald-400" : "text-rose-400")}>
-              {price >= START ? <TrendingUp className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}{price.toFixed(2)}
-            </span>
+      <Scene ref={scene} config={INVEST} label="Sàn chứng khoán: bảng điện lớn chạy giá mã ẢO, nhà đầu tư ảo ngồi trước màn hình" vars={{ prices }}>
+        <div className="pointer-events-none absolute right-2 top-2 z-10 rounded-2xl border border-white/15 bg-black/70 px-3 py-2 text-right backdrop-blur">
+          <div className={cn("flex items-center justify-end gap-1 font-mono text-lg font-bold", price >= START ? "text-emerald-400" : "text-rose-400")}>
+            {price >= START ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}ẢO {price.toFixed(2)}
           </div>
-          <Sparkline data={prices} />
-          <div className="my-3 grid grid-cols-2 gap-2 text-sm">
-            <div className="rounded-xl bg-stone-800/60 p-2">Vị thế: <b>{pos ? `${pos.qty.toFixed(1)} cp` : "Chưa có"}</b></div>
-            <div className={cn("rounded-xl bg-stone-800/60 p-2", pnl >= 0 ? "text-emerald-300" : "text-rose-300")}>Lãi/lỗ: <b>{pos ? `${formatVND(pnl)} (${pnlPct.toFixed(1)}%)` : "–"}</b></div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={buy} disabled={!!pos || budget < 1000}>Bắt đáy (50% tiền ảo: {formatVND(budget)})</Button>
-            <Button variant="secondary" onClick={() => sell()} disabled={!pos}>Chốt / cắt lỗ</Button>
-            <Button variant="outline" onClick={() => { setLuck(3); playBell(); scene.current?.emit("🙏", { count: 5 }); s.addStats({ karma: 1 }, "Khấn tổ nghề chứng khoán"); }}><Flame className="h-4 w-4" /> Khấn tổ nghề</Button>
-            <Button variant="danger" onClick={scheme}><Siren className="h-4 w-4" /> Lùa gà kiếm lời nhanh</Button>
-          </div>
-          {budget < 1000 && !pos && <p className="mt-2 text-xs text-stone-500">Hết tiền ảo để bắt đáy. Ghé trạm Đi Làm hoặc Đi Đầu Thai lại.</p>}
-          <p className="mt-3 text-xs text-stone-500">Giá ngẫu nhiên, tiền ảo. Không phải lời khuyên đầu tư. Nút &ldquo;Lùa gà&rdquo; dẫn thẳng vào tù.</p>
-        </Card>
-
-        <Card>
-          <CardTitle>Bẻ lái thị trường</CardTitle>
-          {pos && pnl < 0 ? (
-            <>
-              <p className="mb-3 text-sm text-rose-200">Tài khoản đang đỏ lòm {pnlPct.toFixed(1)}%. Gọi ngay cá mập?</p>
-              <FastTrackButton
-                title="Gọi Điện Cho Cá Mập Kéo Xanh Tài Khoản"
-                perk="Đảo ngược khoản lỗ thành lãi x10 (tiền ảo)"
-                memo="CA MAP KEO XANH"
-                onConfirm={() => { sell(10); s.addTitle("Bạn Thân Của Cá Mập"); }}
-              />
-            </>
+          <div className="text-[11px] text-stone-300">{pos ? `${pos.qty.toFixed(1)} cp · vốn ${compactVND(pos.cost)}` : "Chưa có vị thế"}</div>
+          {pos && <div className={cn("text-sm font-bold tabular-nums", pnl >= 0 ? "text-emerald-300" : "text-rose-300")}>{pnl >= 0 ? "+" : ""}{compactVND(pnl)} ({pnlPct.toFixed(1)}%)</div>}
+        </div>
+        <HudBar hint={pos ? "Chốt lời hoặc cắt lỗ để hoàn thành trạm" : budget >= 1000 ? `Bắt đáy với 50% tiền ảo (${compactVND(budget)})` : "Hết tiền ảo: ghé Đi Làm kiếm thêm"}>
+          {pos ? (
+            <HudButton tone="primary" onClick={() => sell()}><HandCoins className="h-4 w-4" /> {pnl >= 0 ? "Chốt lời" : "Cắt lỗ"}</HudButton>
           ) : (
-            <p className="text-sm text-stone-400">Nút gọi cá mập chỉ hiện khi tài khoản đang lỗ. Cứ bắt đáy đi, sớm thôi.</p>
+            <HudButton tone="primary" onClick={buy} disabled={budget < 1000}><TrendingUp className="h-4 w-4" /> Bắt đáy</HudButton>
           )}
-        </Card>
-      </div>
+          <HudButton onClick={() => { setLuck(3); playBell(); scene.current?.emit("🙏", { count: 5 }); s.addStats({ karma: 1 }, "Khấn tổ nghề chứng khoán"); }}><Flame className="h-4 w-4" /> Khấn tổ nghề</HudButton>
+          <HudButton tone="danger" onClick={scheme}><Siren className="h-4 w-4" /> Lùa gà</HudButton>
+          {pos && pnl < 0 && (
+            <FastTrackButton compact label="Gọi cá mập" title="Gọi Điện Cho Cá Mập Kéo Xanh Tài Khoản" perk="Đảo ngược khoản lỗ thành lãi x10 (tiền ảo)" memo="CA MAP KEO XANH"
+              onConfirm={() => { sell(10); s.addTitle("Bạn Thân Của Cá Mập"); }} />
+          )}
+        </HudBar>
+      </Scene>
+      <p className="text-center text-xs text-stone-500">Giá ngẫu nhiên, tiền ảo. Không phải lời khuyên đầu tư. Nút &ldquo;Lùa gà&rdquo; dẫn thẳng vào tù.</p>
     </StationShell>
   );
 }
