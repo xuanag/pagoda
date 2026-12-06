@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Heart, X, ScanSearch } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { DATING } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle, Badge } from "@/components/ui/card";
@@ -32,6 +34,7 @@ export default function DatingPage() {
   const [p, setP] = useState<Profile>(() => makeProfile(1));
   const [scanned, setScanned] = useState(false);
   const [msg, setMsg] = useState("");
+  const scene = useRef<SceneHandle>(null);
 
   const next = () => { setP((x) => makeProfile(x.id + 1)); setScanned(false); };
 
@@ -39,16 +42,20 @@ export default function DatingPage() {
     const red = p.flags.some((f) => f.red);
     if (red) {
       playBuzz();
+      scene.current?.emit("🚩", { count: 6 });
       s.addStats({ salt: 6, energy: -5 }, `Quẹt phải ${p.name}… dính Red Flag`);
       setMsg(`${p.name} hóa ra có Red Flag: "${p.flags.find((f) => f.red)!.text}". Độ mặn tăng.`);
     } else if (Math.random() < 0.6) {
       playDing(true);
+      scene.current?.emit("❤️", { count: 14 });
+      scene.current?.say(`Hẹn được ${p.name} rồi! 💕`);
       s.setProfile({ partner: p.name });
       s.addStats({ karma: 10, energy: 10 }, `Tương hợp với ${p.name}!`);
       setMsg(`Tương hợp! ${p.name} đã nhận lời đi cà phê. Bạn đã có người yêu.`);
       finishStation("dating");
     } else {
       playBuzz();
+      scene.current?.emit("💔", { count: 4 });
       s.addStats({ salt: 3 }, `${p.name} seen không rep`);
       setMsg(`${p.name} đã xem và… không trả lời.`);
     }
@@ -57,6 +64,7 @@ export default function DatingPage() {
 
   return (
     <StationShell id="dating">
+      <Scene ref={scene} config={DATING} label="Quán cà phê: các cặp đôi ảo đang hẹn hò, bạn ngồi một mình ở bàn giữa" />
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <Card>
           <CardTitle>Quẹt hồ sơ</CardTitle>
@@ -83,7 +91,7 @@ export default function DatingPage() {
           </AnimatePresence>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={next}><X className="h-4 w-4" /> Bỏ qua</Button>
-            <Button variant="outline" onClick={() => { setScanned(true); s.addStats({ energy: -2 }); }} disabled={scanned}><ScanSearch className="h-4 w-4" /> Quét Red Flag (-2 sinh lực)</Button>
+            <Button variant="outline" onClick={() => { setScanned(true); s.addStats({ energy: -2 }); scene.current?.emit("🔍", { count: 3 }); }} disabled={scanned}><ScanSearch className="h-4 w-4" /> Quét Red Flag (-2 sinh lực)</Button>
             <Button onClick={like}><Heart className="h-4 w-4" /> Quẹt phải</Button>
           </div>
           {msg && <p className="mt-3 rounded-xl bg-stone-800/70 p-3 text-sm text-stone-200">{msg}</p>}
@@ -98,6 +106,7 @@ export default function DatingPage() {
             memo="BUA YEU"
             onConfirm={() => {
               const partner = pick(NAMES);
+              scene.current?.emit("💘", { count: 14 });
               s.setProfile({ partner });
               s.addTitle("Thoát Ế Cấp Tốc");
               s.addStats({ salt: -20, energy: 15 }, `Bùa yêu linh nghiệm: hẹn hò với ${partner}`);

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Crown, Download, RefreshCcw } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { BURIAL } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { Card, CardTitle, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,7 @@ export default function BurialPage() {
   const [will, setWill] = useState("");
   const myLot = s.items.find((i) => i.startsWith("Lô đất "))?.replace("Lô đất ", "").split(" ")[0] ?? null;
   const redBook = s.items.includes("Sổ Đỏ Âm Phủ");
+  const scene = useRef<SceneHandle>(null);
 
   function choose(r: number, c: number) {
     const name = lotName(r, c);
@@ -33,13 +36,14 @@ export default function BurialPage() {
         title: "Đặt Cọc Lô VIP View Biển & Đốt Vàng Mã Siêu Xe",
         perk: `Lô VIP ${name} + Sổ Đỏ Âm Phủ`,
         memo: `LO VIP ${name}`,
-        onConfirm: () => { s.addItem(`Lô đất ${name} (VIP view biển)`); s.addItem("Sổ Đỏ Âm Phủ"); s.addTitle("Chủ Lô VIP Nghĩa Trang"); finishStation("burial"); },
+        onConfirm: () => { scene.current?.emit("👑", { count: 12 }); s.addItem(`Lô đất ${name} (VIP view biển)`); s.addItem("Sổ Đỏ Âm Phủ"); s.addTitle("Chủ Lô VIP Nghĩa Trang"); finishStation("burial"); },
       });
       return;
     }
     if (s.money < LOT_PRICE) return;
     s.addStats({ money: -LOT_PRICE }, `Mua lô ${name}: ${formatVND(LOT_PRICE)} ảo`);
     s.addItem(`Lô đất ${name}`);
+    scene.current?.emit("🪦", { count: 4 });
     finishStation("burial");
   }
 
@@ -55,12 +59,14 @@ export default function BurialPage() {
   function reincarnate() {
     if (!confirm("Khép lại kiếp này và đầu thai kiếp mới? 10% công đức sẽ theo bạn sang kiếp sau.")) return;
     playBell(true);
+    scene.current?.emit("🕊️", { count: 12 });
     s.newLife();
     router.push("/reincarnation/");
   }
 
   return (
     <StationShell id="burial">
+      <Scene ref={scene} config={BURIAL} label="Nghĩa trang view biển lúc hoàng hôn: người ảo thắp nhang viếng mộ" />
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

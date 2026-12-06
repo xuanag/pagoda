@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { Gift } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { EX_WEDDING } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -23,10 +25,13 @@ export default function ExWeddingPage() {
   const [spouse, setSpouse] = useState("");
   const [card, setCard] = useState<{ ex: string; spouse: string } | null>(null);
   const [given, setGiven] = useState<number | null>(null);
+  const scene = useRef<SceneHandle>(null);
 
   function give(amount: number) {
     if (s.money < amount) return;
     playCoins();
+    scene.current?.emit("🧧", { count: 8 });
+    scene.current?.say("Chúc hai bạn trăm năm hạnh phúc… 🥲");
     setGiven(amount);
     s.addStats({ money: -amount, salt: amount >= 2_000_000 ? -10 : 15, karma: 5 }, `Mừng cưới NYC ${card?.ex}: ${formatVND(amount)} ảo`);
     finishStation("ex-wedding");
@@ -34,6 +39,7 @@ export default function ExWeddingPage() {
 
   return (
     <StationShell id="ex-wedding">
+      <Scene ref={scene} config={EX_WEDDING} vars={{ couple: card ? `${card.ex} ❤ ${card.spouse}` : "Cô dâu ❤ Chú rể" }} label="Tiệc cưới: cô dâu chú rể trên sân khấu, khách mời ảo ngồi các bàn tròn" />
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <Card>
           <CardTitle>Thiệp cưới của người yêu cũ</CardTitle>
@@ -83,6 +89,7 @@ export default function ExWeddingPage() {
             perk="Danh hiệu Người Yêu Cũ Đỉnh Nhất Vịnh Bắc Bộ + 200 Karma"
             memo="PHONG BI DAY"
             onConfirm={() => {
+              scene.current?.emit("🏎️", { count: 10 });
               s.addTitle("Người Yêu Cũ Đỉnh Nhất Vịnh Bắc Bộ");
               s.addStats({ karma: 200, salt: -30 }, "Phông bạt cực đại ở đám cưới NYC");
               finishStation("ex-wedding");

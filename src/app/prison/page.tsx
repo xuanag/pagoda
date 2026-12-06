@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Lock, Unlock, PenLine, Hammer } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { PRISON } from "@/components/scene/scenes";
 import { StationShell, finishStation, isJailed } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle, Progress } from "@/components/ui/card";
@@ -24,14 +26,18 @@ export default function PrisonPage() {
   const [total, setTotal] = useState<number | null>(null);
   const left = s.jailUntil ? Math.max(0, s.jailUntil - now) : 0;
   const served = !!s.jailUntil && !jailed;
+  const scene = useRef<SceneHandle>(null);
 
   function enter(c: (typeof CRIMES)[number]) {
     playBuzz();
+    scene.current?.emit("🚨", { count: 8 });
     setMarks(0); setTotal(c.minutes * 60_000);
     s.jail(c.minutes * 60_000, c.label);
   }
   function walkOut(reason: string) {
     playBell(true);
+    scene.current?.emit("🕊️", { count: 10 });
+    scene.current?.say("Tự do rồi!");
     s.release(reason);
     setTotal(null);
     finishStation("prison");
@@ -41,6 +47,7 @@ export default function PrisonPage() {
 
   return (
     <StationShell id="prison">
+      <Scene ref={scene} config={PRISON} vars={{ jailed }} label="Trại giam: các phòng giam có song sắt, phạm nhân ảo mặc áo sọc, quản giáo đi tuần" />
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card className="relative overflow-hidden">
           {jailed && (
@@ -60,8 +67,8 @@ export default function PrisonPage() {
                   <div className="min-h-6 break-all font-mono text-lg tracking-widest text-stone-300">{"|".repeat(marks) || "…"}</div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" onClick={() => setMarks((m) => Math.min(m + 1, 99))}><PenLine className="h-4 w-4" /> Vạch thêm một ngày</Button>
-                  <Button variant="secondary" onClick={() => s.addStats({ energy: -3, karma: 2 }, "Học nghề may trong trại")}><Hammer className="h-4 w-4" /> Học nghề may (+2 công đức)</Button>
+                  <Button variant="secondary" onClick={() => { setMarks((m) => Math.min(m + 1, 99)); scene.current?.emit("✏️", { count: 2 }); }}><PenLine className="h-4 w-4" /> Vạch thêm một ngày</Button>
+                  <Button variant="secondary" onClick={() => { s.addStats({ energy: -3, karma: 2 }, "Học nghề may trong trại"); scene.current?.emit("🧵", { count: 3 }); }}><Hammer className="h-4 w-4" /> Học nghề may (+2 công đức)</Button>
                 </div>
               </>
             ) : served ? (

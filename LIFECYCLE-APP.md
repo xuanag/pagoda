@@ -26,6 +26,7 @@ npm run build        # xuất site tĩnh ra out/
 | `src/components/payment/FastTrackButton.tsx` | Nút "Đường Tắt Nhân Phẩm" mở modal QR |
 | `src/components/layout/` | `LifeMetricsHeader` (chỉ số + % kế hoạch), `BehaviorNav` (menu 14 trạm, khóa khi ở tù), `StationShell` (khung chung của trạm), `JailGuard` |
 | `src/components/planner/LifeRoadmapBuilder.tsx` | Lập Bản Đồ Kế Hoạch Kiếp Này, 3 gói kịch bản có sẵn |
+| `src/components/scene/` | Bộ dựng cảnh 2.5D vẽ bằng canvas: `draw.ts` (nhân vật chibi, đồ đạc), `Scene.tsx` (người ảo đi lại, trò chuyện, hiệu ứng emoji), `scenes.ts` (12 cảnh của các trạm) |
 | `src/lib/sound.ts` | Âm thanh tổng hợp bằng Web Audio API: mõ, chuông, mưa, gió, tiền xu |
 | `public/legacy/temple`, `public/legacy/church` | Bản sao trang gốc Chánh Điện Online và Thánh Đường Online, chạy trong iframe ở trạm Đi Chùa và Đi Nhà Thờ |
 
@@ -33,13 +34,17 @@ npm run build        # xuất site tĩnh ra out/
 
 Hai trạm này có phần mới viết bằng React (gõ mõ, thỉnh chuông, xưng tội, cầu nguyện, nút công đức QR) và **chạy nguyên bản trang gốc** trong iframe: chánh điện 2.5D, rút quẻ, số chiều nay, lần hạt Mân Côi… Trang gốc cùng origin nên điểm của nó (`congduc` và `hoathieng` trong `localStorage`) được đọc định kỳ và cộng vào công đức chung.
 
-Trên hosting tĩnh không có máy chủ trò chuyện, nên trang gốc chạy ở chế độ ngoại tuyến. Muốn trò chuyện chung, vẫn dùng bản Fly.io hiện có (`Dockerfile`, `fly.toml`, không bị ảnh hưởng).
+Bản sao chạy **chỉ trên trình duyệt**: `scripts/legacy-browser-only.js` được chèn vào để trang không gọi máy chủ trò chuyện nào, và lưu toàn bộ khung trò chuyện vào `localStorage` (khóa `chat-history-temple`, `chat-history-church`), nên tải lại vẫn còn. Tin nhắn chỉ nằm trên máy người gửi, người khác không thấy. Mã nguồn gốc trong `sourcecodes/` không bị sửa, bản Fly.io (`Dockerfile`, `fly.toml`) vẫn giữ nguyên nếu sau này cần trò chuyện chung.
 
 Sau khi sửa trang gốc, chép lại bản sao:
 
 ```bash
 npm run sync:legacy   # sourcecodes/ → public/legacy/temple, ../church/sourcecodes → public/legacy/church
 ```
+
+### Cảnh và người ảo
+
+Mỗi trạm (trừ Đi Chùa, Đi Nhà Thờ đã có cảnh gốc) mở đầu bằng một cảnh 2.5D: lớp học, văn phòng, quán cà phê, tiệc cưới… Người ảo tự đến, ngồi, trò chuyện, rời đi; hình nhân của người chơi (chọn ở trạm Đầu Thai) ngồi giữa cảnh và mọi hành động đều có hiệu ứng trên cảnh. Cảnh ghi rõ "người ảo". Người ảo **không bao giờ** nói về việc chuyển khoản hay nạp tiền, để không tạo áp lực giả lên người chơi.
 
 ### Thanh toán (QR tĩnh)
 

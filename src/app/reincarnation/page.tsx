@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { REINCARNATION } from "@/components/scene/scenes";
+import { PLAYER_LOOKS } from "@/components/scene/draw";
 import { motion } from "framer-motion";
 import { Dices } from "lucide-react";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
@@ -32,9 +35,12 @@ export default function ReincarnationPage() {
   const [spinning, setSpinning] = useState(false);
   const [name, setName] = useState(s.name);
   const golden = s.perks.includes("goldenSpoon");
+  const scene = useRef<SceneHandle>(null);
 
   function settle(i: number) {
     const o = ORIGINS[i];
+    scene.current?.emit(i === 3 ? "💎" : i === 0 ? "🌾" : "👶", { count: 10 });
+    scene.current?.say(`Con xin đầu thai làm ${o.name}!`);
     s.setProfile({ origin: o.name, name: name.trim() || s.name });
     s.addStats({ money: o.money - s.money }, `Đầu thai: ${o.name}, khởi nghiệp với ${formatVND(o.money)} ảo`);
     if (i === 0) playBuzz(); else playDing(i === 3);
@@ -56,6 +62,7 @@ export default function ReincarnationPage() {
 
   return (
     <StationShell id="reincarnation">
+      <Scene ref={scene} config={REINCARNATION} label="Cổng Đầu Thai: hàng linh hồn chờ đầu thai trước cổng luân hồi" />
       <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
         <Card className="flex flex-col items-center">
           <CardTitle className="self-start">Vòng quay nhân phẩm</CardTitle>
@@ -76,8 +83,30 @@ export default function ReincarnationPage() {
           </div>
           <label className="mb-2 w-full text-sm text-stone-300">
             Tên kiếp này
-            <input value={name} onChange={(e) => setName(e.target.value.slice(0, 30))} placeholder="Ví dụ: Tí, Tèo, Minh Anh…" className="mt-1 w-full rounded-xl border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100" />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value.slice(0, 30))}
+              onBlur={() => name.trim() && s.setProfile({ name: name.trim() })}
+              placeholder="Ví dụ: Tí, Tèo, Minh Anh…"
+              className="mt-1 w-full rounded-xl border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+            />
           </label>
+          <div className="mb-3 w-full">
+            <div className="mb-1 text-sm text-stone-300">Hình nhân của bạn trong mọi cảnh</div>
+            <div className="flex gap-2">
+              {PLAYER_LOOKS.map((l, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Hình nhân ${i + 1}`}
+                  aria-pressed={s.look === i}
+                  onClick={() => s.setProfile({ look: i })}
+                  className={`grid h-11 w-11 place-items-center rounded-full border-2 ${s.look === i ? "border-amber-300" : "border-stone-700"}`}
+                  style={{ background: `radial-gradient(circle at 50% 35%, ${l.skin} 0 32%, ${l.hair} 33% 45%, ${l.outfit} 46%)` }}
+                />
+              ))}
+            </div>
+          </div>
           <Button size="lg" className="w-full" onClick={spin} disabled={spinning}><Dices className="h-5 w-5" /> {spinning ? "Đang quay…" : "Quay đầu thai"}</Button>
           {s.origin && !spinning && <p className="mt-3 text-center text-stone-200">Bạn đã đầu thai làm <b className="text-amber-200">{s.origin}</b>.</p>}
         </Card>

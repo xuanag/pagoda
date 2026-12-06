@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Timer } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { SCHOOL } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle, Progress } from "@/components/ui/card";
@@ -28,6 +30,7 @@ export default function SchoolPage() {
   const [picked, setPicked] = useState<number | null>(null);
   const [left, setLeft] = useState(LESSON_SECONDS);
   const finished = i >= QUIZ.length;
+  const scene = useRef<SceneHandle>(null);
 
   useEffect(() => {
     if (finished || left <= 0) return;
@@ -39,7 +42,8 @@ export default function SchoolPage() {
     if (picked !== null || left <= 0) return;
     setPicked(k);
     const right = k === QUIZ[i].ok;
-    if (right) { setScore((x) => x + 1); playDing(); } else playBuzz();
+    if (right) { setScore((x) => x + 1); playDing(); scene.current?.emit("✅", { count: 4 }); }
+    else { playBuzz(); scene.current?.emit("❌", { count: 4 }); scene.current?.say("Ơ… sai rồi hả?"); }
     setTimeout(() => {
       setPicked(null);
       const n = i + 1;
@@ -56,6 +60,7 @@ export default function SchoolPage() {
 
   return (
     <StationShell id="school">
+      <Scene ref={scene} config={SCHOOL} vars={{ board: finished || left <= 0 ? "Thu bài!" : `Câu ${i + 1}/${QUIZ.length} · còn ${left}s`, sub: `Đúng ${score} câu · Cấm quay cóp` }} label="Lớp học: bạn ngồi giữa lớp, cô giáo đứng cạnh bảng đen" />
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <div className="mb-3 flex items-center justify-between">
@@ -101,6 +106,7 @@ export default function SchoolPage() {
             perk="Bằng Giỏi ảo + vào làm ngay chức Giám đốc"
             memo="BANG GIOI"
             onConfirm={() => {
+              scene.current?.emit("🎓", { count: 10 });
               s.addItem("Bằng tốt nghiệp loại Giỏi (ảo)");
               s.setProfile({ jobTitle: "Giám đốc" });
               s.grantPerk("director");

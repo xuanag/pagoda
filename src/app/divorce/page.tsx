@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Gavel } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { DIVORCE } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,10 +31,11 @@ export default function DivorcePage() {
   const [split, setSplit] = useState<Record<string, Owner>>({});
   const [verdict, setVerdict] = useState("");
   const left = ASSETS.filter((a) => !split[a]);
+  const scene = useRef<SceneHandle>(null);
 
   function claim(a: string) {
     const owner = rollOwner();
-    if (owner === "me") playDing(); else playBuzz();
+    if (owner === "me") { playDing(); scene.current?.emit("🎉", { count: 5 }); } else { playBuzz(); scene.current?.emit(owner === "half" ? "✂️" : "😤", { count: 4 }); }
     setSplit((x) => ({ ...x, [a]: owner }));
     setVerdict(owner === "half" ? `${a}: ${VERDICTS[1]}` : `${a}: ${owner === "me" ? "về tay bạn." : "về tay người kia."} ${pick(VERDICTS)}`);
   }
@@ -42,6 +45,8 @@ export default function DivorcePage() {
     const mine = Object.values(split).filter((o) => o === "me").length;
     s.addStats({ money: -half, salt: 25 - mine * 2, energy: -15 }, `Ly hôn: chia đôi ${formatVND(half * 2)} ảo, giữ được ${mine} món`);
     s.setProfile({ partner: null });
+    scene.current?.emit("📄", { count: 6 });
+    scene.current?.say("Ký xong rồi, làm lại từ đầu thôi.");
     finishStation("divorce");
   }
 
@@ -49,6 +54,7 @@ export default function DivorcePage() {
 
   return (
     <StationShell id="divorce">
+      <Scene ref={scene} config={DIVORCE} label="Tòa án: thẩm phán ngồi giữa, hai bên tranh chấp, người dự khán ảo ngồi băng ghế" />
       <Card>
         <CardTitle>Chia tài sản tại tòa (hài hước)</CardTitle>
         <p className="mb-3 text-sm text-stone-400">

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TrendingUp, TrendingDown, Flame, Siren } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { INVEST } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -58,28 +60,34 @@ export default function InvestPage() {
   const pnl = pos ? value - pos.cost : 0;
   const pnlPct = pos ? (pnl / pos.cost) * 100 : 0;
   const budget = Math.max(0, Math.floor(s.money * 0.5));
+  const scene = useRef<SceneHandle>(null);
 
   function buy() {
     if (pos || budget < 1000) return;
     setPos({ qty: budget / price, cost: budget });
+    scene.current?.emit("📈", { count: 6 });
+    scene.current?.say("Bắt đáy! All-in nửa tài sản!");
     s.addStats({ money: -budget }, `Bắt đáy mã ẢO giá ${price.toFixed(2)} với ${formatVND(budget)} ảo`);
   }
   function sell(mult = 1) {
     if (!pos) return;
     const back = mult === 1 ? value : pos.cost + Math.abs(pnl) * mult;
     playCoins();
+    scene.current?.emit(back >= pos.cost ? "💰" : "📉", { count: 8 });
     s.addStats({ money: back, salt: back < pos.cost ? 10 : -5 }, `Chốt mã ẢO: ${back >= pos.cost ? "lãi" : "lỗ"} ${formatVND(Math.abs(back - pos.cost))} ảo`);
     setPos(null);
     finishStation("invest");
   }
   function scheme() {
     playBuzz();
+    scene.current?.emit("🚨", { count: 8 });
     s.jail(2 * 60_000, "Lùa gà mã ẢO, bị bắt quả tang");
     router.push("/prison/");
   }
 
   return (
     <StationShell id="invest">
+      <Scene ref={scene} config={INVEST} vars={{ prices }} label="Sàn chứng khoán: bảng điện lớn chạy giá mã ẢO, nhà đầu tư ảo ngồi trước màn hình" />
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <div className="mb-1 flex items-center justify-between">
@@ -96,7 +104,7 @@ export default function InvestPage() {
           <div className="flex flex-wrap gap-2">
             <Button onClick={buy} disabled={!!pos || budget < 1000}>Bắt đáy (50% tiền ảo: {formatVND(budget)})</Button>
             <Button variant="secondary" onClick={() => sell()} disabled={!pos}>Chốt / cắt lỗ</Button>
-            <Button variant="outline" onClick={() => { setLuck(3); playBell(); s.addStats({ karma: 1 }, "Khấn tổ nghề chứng khoán"); }}><Flame className="h-4 w-4" /> Khấn tổ nghề</Button>
+            <Button variant="outline" onClick={() => { setLuck(3); playBell(); scene.current?.emit("🙏", { count: 5 }); s.addStats({ karma: 1 }, "Khấn tổ nghề chứng khoán"); }}><Flame className="h-4 w-4" /> Khấn tổ nghề</Button>
             <Button variant="danger" onClick={scheme}><Siren className="h-4 w-4" /> Lùa gà kiếm lời nhanh</Button>
           </div>
           {budget < 1000 && !pos && <p className="mt-2 text-xs text-stone-500">Hết tiền ảo để bắt đáy. Ghé trạm Đi Làm hoặc Đi Đầu Thai lại.</p>}

@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Search, AlertTriangle } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { HOSPITAL } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle, Badge } from "@/components/ui/card";
@@ -23,9 +25,12 @@ export default function HospitalPage() {
   const s = useLifeStore();
   const [picked, setPicked] = useState<string[]>([]);
   const [records, setRecords] = useState<string[]>([]);
+  const scene = useRef<SceneHandle>(null);
 
   function ask() {
     playBuzz();
+    scene.current?.say("Google ơi, tôi bị gì vậy?");
+    scene.current?.emit("😱", { count: 5 });
     const v = pick(VERDICTS);
     setRecords((r) => [v, ...r].slice(0, 6));
     s.addStats({ energy: -8, salt: 5 }, `Tra Google ${picked.length} triệu chứng, hoảng loạn nhẹ`);
@@ -34,6 +39,7 @@ export default function HospitalPage() {
 
   return (
     <StationShell id="hospital">
+      <Scene ref={scene} config={HOSPITAL} vars={{ number: 27 + records.length }} label="Phòng chờ bệnh viện: bảng gọi số, y tá ở quầy tiếp nhận, bệnh nhân ảo ngồi chờ" />
       <div className="mb-4 flex gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
         <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" />
         <p>Trạm này chỉ để đùa. Không phải tư vấn y tế. Nếu có triệu chứng thật, hãy đi khám bác sĩ thật hoặc gọi <b>115</b> khi khẩn cấp.</p>
@@ -72,7 +78,7 @@ export default function HospitalPage() {
             title="Mua Gói Cải Tử Hoàn Sinh / Bồi Bổ Nguyên Khí"
             perk="Xóa sạch bệnh án ảo, sinh lực về 100%"
             memo="CAI TU HOAN SINH"
-            onConfirm={() => { setRecords([]); s.addStats({ energy: 100, salt: -20 }, "Cải tử hoàn sinh: bệnh án ảo được xóa sạch"); s.addTitle("Người Được Hồi Sinh"); finishStation("hospital"); }}
+            onConfirm={() => { scene.current?.emit("✨", { count: 14 }); setRecords([]); s.addStats({ energy: 100, salt: -20 }, "Cải tử hoàn sinh: bệnh án ảo được xóa sạch"); s.addTitle("Người Được Hồi Sinh"); finishStation("hospital"); }}
           />
           {s.titles.includes("Người Được Hồi Sinh") && <Badge className="mt-3 border-emerald-500/40 text-emerald-300">Đã từng cải tử hoàn sinh</Badge>}
         </Card>

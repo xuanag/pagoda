@@ -26,13 +26,14 @@ export interface LifeData {
   donations: number;            // số lần người dùng xác nhận đã chuyển khoản
   legacy: { temple: number; church: number };   // điểm đã đồng bộ từ chánh điện / thánh đường gốc
   lives: number;                // kiếp thứ mấy
+  look: number;                 // kiểu hình nhân của người chơi trong các cảnh
 }
 
 export interface StatDelta { karma?: number; energy?: number; salt?: number; money?: number }
 
 interface LifeActions {
   addStats: (d: StatDelta, note?: string) => void;
-  setProfile: (p: Partial<Pick<LifeData, "name" | "origin" | "jobTitle" | "partner">>) => void;
+  setProfile: (p: Partial<Pick<LifeData, "name" | "origin" | "jobTitle" | "partner" | "look">>) => void;
   setRoadmap: (r: StationId[]) => void;
   complete: (id: StationId) => void;
   grantPerk: (perk: string) => void;
@@ -69,6 +70,7 @@ export const INITIAL: LifeData = {
   donations: 0,
   legacy: { temple: 0, church: 0 },
   lives: 1,
+  look: 0,
 };
 
 const MAX_LOG = 60;
@@ -110,6 +112,7 @@ export function sanitize(raw: unknown): LifeData | null {
     donations: Math.max(0, num(o.donations, 0)),
     legacy: { temple: Math.max(0, num(legacy.temple, 0)), church: Math.max(0, num(legacy.church, 0)) },
     lives: Math.max(1, Math.floor(num(o.lives, 1))),
+    look: Math.max(0, Math.min(3, Math.floor(num(o.look, 0)))),
   };
 }
 

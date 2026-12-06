@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CloudRain, Wind, Square } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { HEALING } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -24,6 +26,7 @@ export default function HealingPage() {
   const [phase, setPhase] = useState(0);
   const [cycles, setCycles] = useState(0);
   const stopRef = useRef<() => void>(() => {});
+  const scene = useRef<SceneHandle>(null);
 
   useEffect(() => {
     stopRef.current();
@@ -40,6 +43,7 @@ export default function HealingPage() {
         const c = cycles + 1;
         setCycles(c);
         s.addStats({ energy: 6, salt: -4 });
+        scene.current?.emit("🌿", { count: 5 });
         if (c === 3) { s.log("Thở 4-7-8 đủ 3 vòng, lòng nhẹ hẳn"); finishStation("healing"); }
       }
     }, PHASES[phase].secs * 1000);
@@ -49,6 +53,7 @@ export default function HealingPage() {
   const p = PHASES[phase];
   return (
     <StationShell id="healing">
+      <Scene ref={scene} config={HEALING} vars={{ rain: sound === "rain" }} label="Rừng chữa lành: lửa trại giữa rừng, người ảo ngồi quanh lửa, lều trại hai bên" />
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <Card className="text-center">
           <CardTitle className="text-left">Bỏ phố về rừng</CardTitle>
@@ -80,7 +85,7 @@ export default function HealingPage() {
             title="Góp Quỹ Đi Chill"
             perk="Hồi 100% sinh lực, độ mặn về 0 (ảo)"
             memo="QUY DI CHILL"
-            onConfirm={() => { s.addStats({ energy: 100, salt: -100 }, "Góp quỹ đi chill: sinh lực đầy, hết mặn"); finishStation("healing"); }}
+            onConfirm={() => { scene.current?.emit("✨", { count: 14 }); s.addStats({ energy: 100, salt: -100 }, "Góp quỹ đi chill: sinh lực đầy, hết mặn"); finishStation("healing"); }}
           />
         </Card>
       </div>

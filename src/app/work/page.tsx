@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Toilet, EyeOff } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { WORK } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle, Badge } from "@/components/ui/card";
@@ -45,6 +47,7 @@ export default function WorkPage() {
   const [boss, setBoss] = useState(false);
   const earnedRef = useRef(0);
   const rate = RATE[s.jobTitle] ?? 800;
+  const scene = useRef<SceneHandle>(null);
 
   useEffect(() => {
     if (!inToilet) return;
@@ -54,10 +57,12 @@ export default function WorkPage() {
 
   function leaveToilet() {
     setInToilet(false);
+    scene.current?.move(null);
     const got = earnedRef.current;
     earnedRef.current = 0; setEarned(0);
     if (got > 0) {
       playCoins();
+      scene.current?.emit("💰", { count: Math.min(14, 3 + Math.floor(got / rate / 3)) });
       s.addStats({ money: got, energy: 5, salt: 2 }, `Lương toilet: +${formatVND(got)} ảo`);
       if (got >= rate * 20) finishStation("work");
     }
@@ -68,11 +73,14 @@ export default function WorkPage() {
     const i = order.indexOf(s.jobTitle);
     if (i < 0 || i >= order.length - 1) return;
     s.setProfile({ jobTitle: order[i + 1] });
+    scene.current?.emit("⬆️", { count: 6 });
+    scene.current?.say(`Lên chức ${order[i + 1]} rồi!`);
     s.addStats({ energy: -25, salt: 8 }, `Thăng chức: ${order[i + 1]} (đổi bằng 25% sinh lực)`);
   }
 
   return (
     <StationShell id="work">
+      <Scene ref={scene} config={WORK} label="Văn phòng: đồng nghiệp ảo gõ phím, sếp đi tuần, cửa toilet bên phải" />
       {boss && <BossKeySheet onClose={() => setBoss(false)} />}
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card>
@@ -90,9 +98,9 @@ export default function WorkPage() {
             {inToilet ? (
               <Button size="lg" onClick={leaveToilet}>Quay lại bàn làm việc &amp; nhận lương</Button>
             ) : (
-              <Button size="lg" onClick={() => setInToilet(true)}><Toilet className="h-5 w-5" /> Đi toilet (có lương)</Button>
+              <Button size="lg" onClick={() => { setInToilet(true); scene.current?.move("toilet"); scene.current?.say("Em đi toilet chút nha 🚽"); }}><Toilet className="h-5 w-5" /> Đi toilet (có lương)</Button>
             )}
-            <Button variant="secondary" size="lg" onClick={() => setBoss(true)}><EyeOff className="h-5 w-5" /> Boss Key</Button>
+            <Button variant="secondary" size="lg" onClick={() => { setBoss(true); scene.current?.say("Em đang làm báo cáo ạ!"); }}><EyeOff className="h-5 w-5" /> Boss Key</Button>
             <Button variant="outline" size="lg" onClick={promote} disabled={!["Thực tập sinh", "Nhân viên", "Trưởng phòng"].includes(s.jobTitle) || s.energy < 25}>Cày thăng chức (-25 sinh lực)</Button>
           </div>
         </Card>
@@ -105,6 +113,7 @@ export default function WorkPage() {
             perk="+100.000.000đ tài sản ảo, chức Phó Tổng, mở khóa trạm Đi Chữa Lành"
             memo="NGHI HUU NON"
             onConfirm={() => {
+              scene.current?.emit("💸", { count: 14 });
               s.addStats({ money: 100_000_000 }, "Nhận gói nghỉ hưu non: +100.000.000đ ảo");
               s.setProfile({ jobTitle: "Phó Tổng" });
               s.grantPerk("healing");

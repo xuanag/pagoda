@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { BedDouble } from "lucide-react";
+import { Scene, type SceneHandle } from "@/components/scene/Scene";
+import { SLEEP } from "@/components/scene/scenes";
 import { StationShell, finishStation } from "@/components/layout/StationShell";
 import { FastTrackButton } from "@/components/payment/FastTrackButton";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -34,16 +36,19 @@ export default function SleepPage() {
   const [wake, setWake] = useState("06:30");
   const [sheep, setSheep] = useState(0);
   const [dream, setDream] = useState<string | null>(null);
+  const scene = useRef<SceneHandle>(null);
 
   function count() {
     const n = sheep + 1;
     setSheep(n);
-    if (n % 10 === 0) { s.addStats({ energy: 3 }); playDing(); }
+    scene.current?.emit("🐑", { count: 1 });
+    if (n % 10 === 0) { s.addStats({ energy: 3 }); playDing(); scene.current?.emit("💤", { count: 4 }); }
     if (n === 100) { s.log("Đếm đủ 100 con cừu và ngủ thiếp đi"); finishStation("sleep"); }
   }
 
   return (
     <StationShell id="sleep">
+      <Scene ref={scene} config={SLEEP} label="Phòng ngủ tập thể ban đêm: người ảo ngủ trên các giường, trăng ngoài cửa sổ" />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardTitle>Chu kỳ ngủ 90 phút</CardTitle>
@@ -87,7 +92,7 @@ export default function SleepPage() {
             title="Mua Bảo Hiểm Chống Bóng Đè & Mơ Thấy Số Đẹp"
             perk="Hồi đầy 100% sinh lực (ảo)"
             memo="BAO HIEM BONG DE"
-            onConfirm={() => { s.addStats({ energy: 100 }, "Bảo hiểm chống bóng đè: ngủ một mạch, sinh lực đầy"); finishStation("sleep"); }}
+            onConfirm={() => { scene.current?.emit("🛡️", { count: 10 }); s.addStats({ energy: 100 }, "Bảo hiểm chống bóng đè: ngủ một mạch, sinh lực đầy"); finishStation("sleep"); }}
           />
           <p className="mt-3 text-xs text-stone-500">Chỉ là trò vui trong app: không có số đẹp nào được hứa hẹn.</p>
         </Card>
