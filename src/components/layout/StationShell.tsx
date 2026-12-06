@@ -8,6 +8,7 @@ import confetti from "canvas-confetti";
 import { CheckCircle2, Lock, ArrowRight, SkipForward } from "lucide-react";
 import { STATIONS, stationById, type StationId } from "@/lib/stations";
 import { useLifeStore, type LifeData } from "@/store/useLifeStore";
+import { useUiStore } from "@/store/useUiStore";
 import { useHasMounted, useNow } from "@/hooks/useHasMounted";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
@@ -39,12 +40,15 @@ export function nextStation(id: StationId, s: Pick<LifeData, "roadmap" | "comple
   return [...order.slice(i + 1), ...order.slice(0, i)].find(left) ?? null;
 }
 
-/** Marks a station complete with a small celebration; safe to call more than once. */
+/**
+ * The visitor reached the station's goal: record it (karma only the first time) and show the
+ * "Hoàn thành" card, which moves on to the next station. Reaching the goal again on a station
+ * finished earlier also moves on.
+ */
 export function finishStation(id: StationId) {
   const st = useLifeStore.getState();
-  if (st.completed.includes(id)) return;
-  st.complete(id);
-  st.addStats({ karma: 5 });
+  if (!st.completed.includes(id)) { st.complete(id); st.addStats({ karma: 5 }); }
+  useUiStore.getState().setFinished(id);
   playDing(true);
   confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 }, zIndex: 9999 });
 }
@@ -62,7 +66,7 @@ function Bars() {
 const ADVANCE_SECONDS = 4;
 
 /** "Hoàn thành!" card that counts down and moves on to the next station. */
-function CompletionOverlay({ id, onStay }: { id: StationId; onStay: () => void }) {
+function CompletionOverlay({ id, onStay, first }: { id: StationId; onStay: () => void; first: boolean }) {
   const router = useRouter();
   const s = useLifeStore();
   const [left, setLeft] = useState(ADVANCE_SECONDS);
@@ -82,7 +86,7 @@ function CompletionOverlay({ id, onStay }: { id: StationId; onStay: () => void }
         <div className="text-5xl">🎉</div>
         <div className="mt-2 text-xs font-bold uppercase tracking-widest text-amber-400">Hoàn thành trạm</div>
         <div className="text-2xl font-extrabold text-stone-50">{stationById(id).name}</div>
-        <div className="mt-1 text-sm text-emerald-300">+5 công đức</div>
+        {first && <div className="mt-1 text-sm text-emerald-300">+5 công đức</div>}
         {next ? (
           <>
             <p className="mt-4 text-stone-300">Tiếp theo: <b className="text-amber-200">{stationById(next).name}</b></p>
@@ -117,15 +121,15 @@ export function StationShell({ id, children }: { id: StationId; children: ReactN
   const router = useRouter();
   const Icon = st.icon;
   const done = s.completed.includes(id);
-  const [celebrate, setCelebrate] = useState(false);
+  const finished = useUiStore((u) => u.finished);
+  const setFinished = useUiStore((u) => u.setFinished);
+  const [openedAt] = useState(() => Date.now());
+  const [firstTime] = useState(() => !useLifeStore.getState().completed.includes(id));
+  // only goals reached on this visit count (a stale value from another page is ignored)
+  const celebrate = !!finished && finished.station === id && finished.at >= openedAt;
 
   useEffect(() => { document.title = `${st.name} · Vòng Đời 14 Trạm`; }, [st.name]);
 
-  // celebrate only when the station gets completed while the visitor is here, not on a revisit
-  useEffect(
-    () => useLifeStore.subscribe((cur, prev) => { if (cur.completed.includes(id) && !prev.completed.includes(id)) setCelebrate(true); }),
-    [id],
-  );
 
   const lock = mounted ? stationLock(id, s, now) : null;
   const next = mounted ? nextStation(id, s) : null;
@@ -165,7 +169,7 @@ export function StationShell({ id, children }: { id: StationId; children: ReactN
         children
       )}
 
-      <AnimatePresence>{celebrate && <CompletionOverlay key="done" id={id} onStay={() => setCelebrate(false)} />}</AnimatePresence>
+      <AnimatePresence>{celebrate && <CompletionOverlay key="done" id={id} first={firstTime} onStay={() => setFinished(null)} />}</AnimatePresence>
     </main>
   );
 }
